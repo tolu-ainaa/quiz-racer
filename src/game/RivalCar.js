@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildCarMesh } from './Car.js';
 import { makeLabel } from './Label.js';
 
-const OPACITY = 0.45;
+const OPACITY = 0.6;
 
 // The other player: a see-through car with their name above it. It never touches yours.
 export class RivalCar {

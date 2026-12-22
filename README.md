@@ -75,6 +75,16 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 
 Your best race and best lap are saved in the browser you play in.
 
+## Race someone online
+
+Choose **Race online** on the title screen:
+
+- **Find an opponent** pairs you with anyone in the world who's looking for a race.
+- **Invite a friend** gives you a link to send. The race starts when they join.
+- **Race the fastest ghost** replays the fastest saved race, so there's always someone to chase.
+
+Your rival is a see-through blue car with their name above it. You can drive through each other, so nobody gets knocked off. Both players start at the same moment and get the same questions. A live race can't be paused.
+
 ## Global leaderboard
 
 Finish a race, pick a nickname, and you're on the board. See the best races and best laps, for today or all time.
@@ -97,8 +107,8 @@ The page reloads by itself when you save a file. Open http://localhost:5173/?deb
 |---|---|
 | `npm run test:sim` | Tests the car physics, track, laps, quiz, menus, sound rules and touch controls |
 | `npm run build` | Builds the game into `dist/` |
-| `npm run test:server` | Tests the leaderboard rules, nicknames and rankings |
-| `npm run server` | Runs the leaderboard on your computer |
+| `npm run test:server` | Tests the leaderboard, nicknames and live races between two players |
+| `npm run server` | Runs the leaderboard and live races on your computer |
 
 ### Run the leaderboard on your computer
 
