@@ -2,7 +2,11 @@ import * as THREE from 'three';
 
 // Arcade car tuning. Units: metres, seconds, radians.
 export const CAR_TUNING = {
-  maxSpeed: 32,          // m/s top speed (~115 km/h on the speedo)
+  // Top speeds in m/s; × 3.6 gives km/h on the speedo.
+  maxSpeed: 30,          // 108 km/h: at the start, and after touching a wall
+  cleanSpeed: 43.4,      // 156 km/h: reached by staying off the walls
+  boostSpeed: 47.3,      // 170 km/h: while boosting
+  cleanTime: 15,         // seconds of clean driving to build from maxSpeed to cleanSpeed
   engineAccel: 22,       // m/s² at standstill, tapers toward top speed
   brakeDecel: 38,
   reverseAccel: 12,
@@ -12,7 +16,8 @@ export const CAR_TUNING = {
 
   wheelBase: 2.2,
   maxSteerLow: 0.55,     // steer angle at low speed
-  maxSteerHigh: 0.075,   // steer angle at top speed (keeps high speed stable)
+  maxSteerHigh: 0.075,   // steer angle at steerFadeSpeed and above (keeps high speed stable)
+  steerFadeSpeed: 32,
   steerSpeed: 6,         // how fast the wheels turn toward the target angle
   steerReturn: 10,       // how fast they centre when released
 
@@ -22,7 +27,6 @@ export const CAR_TUNING = {
   handbrakeDrag: 6,
   driftStart: 4,         // sideways m/s where tire smoke and screech begin
 
-  boostMult: 1.35,       // top speed multiplier while boosting
   boostAccel: 24,        // extra push while boosting
 };
 
@@ -40,6 +44,7 @@ export class Car {
     this.steer = 0;
     this.speedMods = [];        // { mult, time } — boosts & penalties from the quiz system later
     this.boostTime = 0;
+    this.pace = 0;              // clean-run build-up: 0 = maxSpeed, 1 = cleanSpeed
     this.wheelSpin = 0;
     this.pitch = 0;
     this.roll = 0;
@@ -57,6 +62,7 @@ export class Car {
     this.steer = 0;
     this.speedMods.length = 0;
     this.boostTime = 0;
+    this.pace = 0;
     this.fwdSpeed = this.prevFwdSpeed = 0;
     this.syncMesh(0);
   }
@@ -69,6 +75,11 @@ export class Car {
   /** Generic speed modifier, e.g. mult 0.75 for a wrong-answer sputter. */
   addSpeedModifier(mult, duration) {
     this.speedMods.push({ mult, time: duration });
+  }
+
+  /** Touching a wall ends the clean run: top speed starts building again from maxSpeed. */
+  hitWall() {
+    this.pace = 0;
   }
 
   get forward() {
@@ -100,8 +111,9 @@ export class Car {
     let mult = 1;
     for (const m of this.speedMods) { m.time -= dt; mult *= m.mult; }
     this.speedMods = this.speedMods.filter((m) => m.time > 0);
-    if (this.isBoosting) mult *= t.boostMult;
-    const maxSpeed = t.maxSpeed * mult;
+    const target = mult * (this.isBoosting ? t.boostSpeed : THREE.MathUtils.lerp(t.maxSpeed, t.cleanSpeed, this.pace));
+    // Air drag holds the car a little under the engine's limit, so set the limit that much higher.
+    const maxSpeed = this.isBoosting ? target : target / Math.sqrt(1 - (t.airDrag * target * target) / t.engineAccel);
 
     // Split velocity into forward and sideways parts in car space.
     const sh = Math.sin(this.heading), ch = Math.cos(this.heading);
@@ -124,15 +136,18 @@ export class Car {
     if (this.isBoosting && vF > 0) vF += t.boostAccel * dt;
     if (handbrake) vF -= Math.sign(vF) * Math.min(Math.abs(vF), t.handbrakeDrag * dt);
     vF -= Math.sign(vF) * t.airDrag * vF * vF * dt;
-    // Soft cap: bleed off speed above the current max (e.g. when a boost ends).
-    if (vF > maxSpeed) vF = Math.max(maxSpeed, vF - 25 * dt);
+    // Bleed off speed above the current top speed (a boost ended, or the car touched a wall).
+    if (vF > target) vF = Math.max(target, vF - 25 * dt);
 
     // --- Steering ---
-    const speedRatio = Math.min(Math.abs(vF) / t.maxSpeed, 1);
+    // Clean driving builds speed. Crawling along or coasting doesn't count.
+    if (throttle && vF > t.maxSpeed * 0.6) this.pace = Math.min(this.pace + dt / t.cleanTime, 1);
+
+    const speedRatio = Math.min(Math.abs(vF) / t.steerFadeSpeed, 1);
     const maxSteer = THREE.MathUtils.lerp(t.maxSteerLow, t.maxSteerHigh, speedRatio);
-    const target = input.steer * maxSteer;
+    const steerTarget = input.steer * maxSteer;
     const rate = input.steer === 0 ? t.steerReturn : t.steerSpeed;
-    this.steer += THREE.MathUtils.clamp(target - this.steer, -rate * dt, rate * dt);
+    this.steer += THREE.MathUtils.clamp(steerTarget - this.steer, -rate * dt, rate * dt);
 
     let yawRate = (vF * Math.tan(this.steer)) / t.wheelBase;
     if (handbrake) yawRate *= t.handbrakeYaw;

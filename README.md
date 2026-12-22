@@ -1,6 +1,6 @@
 # 🏁 Quiz Racer
 
-A low-poly RC racing game that quizzes you at full speed. When a question pops up, you have about two seconds to steer into the **YES** lane or the **NO** lane. Get it right and you get a speed boost. Get it wrong and your car sputters.
+A low-poly RC racing game that quizzes you at full speed. When a question pops up, you have about three seconds to steer into the **YES** lane or the **NO** lane. Get it right and you get a speed boost. Get it wrong and your car sputters.
 
 Three laps, nine questions, one best time to beat. It runs in your browser and is built with [Three.js](https://threejs.org/).
 
@@ -61,6 +61,12 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 | ❚❚ | Pause |
 | 🔊 | Sound on / off |
 
+## How speed works
+
+- Your top speed starts at **108 km/h**. Stay off the walls and it builds up to **156 km/h** in about 15 seconds.
+- Touch a wall and it drops back to 108, then starts building again.
+- A right answer boosts you to **170 km/h**.
+
 ## How the questions work
 
 - Be in the **left lane for YES** or the **right lane for NO** when you leave the coloured zone.
@@ -68,6 +74,12 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 - **Wrong answer, or sitting on the divider:** you slow down for a second.
 
 Your best race and best lap are saved in the browser you play in.
+
+## Global leaderboard
+
+Finish a race, pick a nickname, and you're on the board. See the best races and best laps, for today or all time.
+
+There's no account or email. Your nickname, country and best times are public. The country comes from your internet connection, and your exact location is never stored.
 
 ## Make it your own
 
@@ -85,6 +97,14 @@ The page reloads by itself when you save a file. Open http://localhost:5173/?deb
 |---|---|
 | `npm run test:sim` | Tests the car physics, track, laps, quiz, menus, sound rules and touch controls |
 | `npm run build` | Builds the game into `dist/` |
+| `npm run test:server` | Tests the leaderboard rules, nicknames and rankings |
+| `npm run server` | Runs the leaderboard on your computer |
+
+### Run the leaderboard on your computer
+
+The game works without it. To try the leaderboard too, install its tools once with `npm --prefix server install`, then run `npm run server` in a second terminal next to `npm run dev`. Its times stay on your computer.
+
+The online server is in the `server/` folder and runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/). The live game finds it through `VITE_API_URL` in `netlify.toml`; without that setting, the leaderboard buttons are hidden. To publish server changes, run `npm --prefix server run deploy`.
 
 ### Publish an update
 

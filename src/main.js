@@ -17,6 +17,11 @@ import { createScreens } from './ui/screens.js';
 import { createHud } from './ui/hud.js';
 import { createTouchMode } from './ui/touchMode.js';
 import { createTouchControls } from './ui/touchControls.js';
+import { createLeaderboard } from './ui/leaderboard.js';
+import { createOnlineResult } from './ui/onlineResult.js';
+import { ONLINE, post } from './online/api.js';
+import { loadProfile } from './online/profile.js';
+import { RunSender } from './online/RunSender.js';
 import track1 from './data/tracks/track1.json';
 import questions from './data/questions.json';
 
@@ -97,9 +102,20 @@ let lastCount = 0;    // countdown number last beeped
 let lastQuestion = null;
 let bumpCooldown = 0; // seconds until another wall thud may play
 let best = loadBest();
+document.body.dataset.online = ONLINE ? 'on' : 'off';
+const profile = loadProfile();
+const sender = new RunSender({ post, profile, onChange: (state) => onlineResult.show(state) });
+const onlineResult = createOnlineResult(sender);
+const leaderboard = createLeaderboard({ post, profile, saveName: (name) => sender.saveName(name) });
+const sending = ONLINE && !DEBUG; // the test boost would make times meaningless
+
 const flow = new GameFlow({
+  onBoard: () => leaderboard.open(),
   onMenu: toGrid,
-  onStart: toGrid,
+  onStart() {
+    toGrid();
+    if (sending) sender.start();
+  },
   onGo() {
     hud.flash('GO!', 800);
     sound.go();
@@ -116,12 +132,15 @@ const flow = new GameFlow({
     }
     screens.showBest(best);
     screens.showResults(race, quiz, result);
+    if (sending) sender.finish({ total: race.raceTime, laps: [...race.lapTimes], correct: quiz.correct });
   },
 });
 const screens = createScreens({
   confirm: () => flow.confirm(),
   restart: () => flow.restart(),
   toMenu: () => flow.toMenu(),
+  openBoard: () => flow.openBoard(),
+  closeBoard: () => flow.closeBoard(),
   toggleMute,
 });
 screens.showBest(best);
@@ -148,6 +167,7 @@ function handleKeys() {
   if (input.pressed('confirm')) flow.confirm();
   else if (input.pressed('pause')) {
     if (flow.phase === 'finished') flow.toMenu();
+    else if (flow.phase === 'board') flow.closeBoard();
     else flow.togglePause();
   } else if (input.pressed('quit') && flow.phase === 'paused') flow.toMenu();
   else if (input.pressed('reset')) {
@@ -229,7 +249,7 @@ function frame(now) {
 
   input.autoGas = touchMode.active;
   handleKeys();
-  if (flow.phase === 'menu') {
+  if (flow.phase === 'menu' || flow.boardFrom === 'menu') {
     orbitCamera(dt);
   } else if (flow.phase !== 'paused') {
     if (flow.phase === 'countdown') flow.tick(dt);

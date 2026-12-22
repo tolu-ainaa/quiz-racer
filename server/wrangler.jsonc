@@ -1,0 +1,9 @@
+{
+  // Quiz Racer online server (Cloudflare Workers).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quiz-racer",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "LEADERBOARD", "class_name": "Leaderboard" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Leaderboard"] }]
+}

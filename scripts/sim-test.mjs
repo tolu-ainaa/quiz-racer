@@ -36,19 +36,28 @@ console.log('\nCar handling');
   const at1_5 = kmh(car.speed);
   check('accelerates briskly (70–100 km/h after 1.5 s)', at1_5 >= 70 && at1_5 <= 100, `${at1_5} km/h`);
 
-  run(car, 8, keys(['throttle']));
+  run(car, 1.5, keys(['throttle']));
+  car.hitWall();
+  run(car, 1, keys(['throttle']));
+  const base = kmh(car.speed);
+  check('touching a wall drops top speed back to about 108 km/h', base >= 105 && base <= 114, `${base} km/h`);
+
+  run(car, 6, keys(['throttle']));
+  const halfway = kmh(car.speed);
+  run(car, 14, keys(['throttle']));
   const top = kmh(car.speed);
-  check('top speed 100–120 km/h', top >= 100 && top <= 120, `${top} km/h`);
+  check('clean driving builds gradually to 156 km/h', halfway > 120 && halfway < 145 && Math.abs(top - 156) <= 2, `${base} → ${halfway} → ${top} km/h`);
 
   const h0 = car.heading;
   run(car, 1, keys(['throttle'], 1));
   const turn = Math.round(((car.heading - h0) * 180) / Math.PI);
   check('steering at top speed is stable (50–110°/s)', turn >= 50 && turn <= 110, `${turn}°/s`);
 
+  run(car, 2, keys(['throttle']));
   const before = car.speed;
   car.boost(1.5);
   run(car, 1.5, keys(['throttle']));
-  check('boost raises speed by 30%+', car.speed > before * 1.3, `${kmh(before)} → ${kmh(car.speed)} km/h`);
+  check('boost jumps to about 170 km/h', Math.abs(kmh(car.speed) - 170) <= 2, `${kmh(before)} → ${kmh(car.speed)} km/h`);
   run(car, 3, keys(['throttle']));
   check('speed settles back after boost', kmh(car.speed) <= top + 3, `${kmh(car.speed)} km/h`);
 
@@ -114,7 +123,7 @@ console.log('\nRace');
   }
   check('autopilot finishes 3 laps', race.finished && race.lapTimes.length === 3,
     `laps ${race.lapTimes.map(formatTime).join(', ')}, total ${formatTime(race.raceTime)}`);
-  check('lap time 20–45 s', race.lapTimes.every((l) => l > 20 && l < 45));
+  check('lap time 14–45 s', race.lapTimes.every((l) => l > 14 && l < 45));
   check('stays on the road', maxLateral <= track.wallOffset, `max lateral ${maxLateral.toFixed(2)} m, wall touches ${wallHits}`);
 }
 
@@ -148,6 +157,7 @@ console.log('\nRace');
   let proj = placeOnTrack(car, race, pose);
   // Point the car 40° toward the left wall and floor it.
   car.heading += 0.7;
+  car.pace = 1;
   let maxLateral = 0;
   for (let i = 0; i < 3 * 120; i++) {
     car.update(STEP, keys(['throttle']));
@@ -156,6 +166,7 @@ console.log('\nRace');
   }
   check('wall keeps a car driving into it on the track', maxLateral <= track.wallOffset - 0.9,
     `max lateral ${maxLateral.toFixed(2)} m`);
+  check('hitting a wall on the track ends the clean run', car.pace < 0.2);
 }
 
 // ---------------------------------------------------------------- respawn
@@ -234,7 +245,7 @@ function quizRace(pick) {
   check('longer boost only after 3 in a row',
     good.results.every((r, i) => r.boostTime === (i < 3 ? QUIZ_TUNING.boostTime : QUIZ_TUNING.bigBoostTime)));
   const min = (k) => Math.min(...good.windows.map((w) => w[k])).toFixed(2);
-  check('at least 1.5 s in the zone and 2.3 s from first sight', min('inZoneFor') >= 1.5 && min('seenFor') >= 2.3,
+  check('at least 1.2 s in the zone and 2.3 s from first sight', min('inZoneFor') >= 1.2 && min('seenFor') >= 2.3,
     `shortest: ${min('inZoneFor')} s in zone, ${min('seenFor')} s in view`);
 
   const bad = quizRace((q) => (q.a ? -3.5 : 3.5));
@@ -390,6 +401,24 @@ console.log('\nTouch controls');
 {
   const side = (aspect) => 2 * Math.atan(Math.tan((fovFor(68, aspect) * Math.PI) / 360) * aspect) * (180 / Math.PI);
   check('upright phones see enough road; wide screens are unchanged', side(375 / 812) > 49.9 && fovFor(68, 16 / 9) === 68, `${side(375 / 812).toFixed(0)}° across`);
+}
+
+console.log('\nLeaderboard screen');
+{
+  const flow = new GameFlow();
+  flow.openBoard();
+  flow.confirm();
+  const open = flow.phase === 'board';
+  flow.closeBoard();
+  const back = flow.phase === 'menu';
+  flow.start();
+  flow.openBoard();
+  const blocked = flow.phase === 'countdown';
+  flow.tick(5);
+  flow.finish();
+  flow.openBoard();
+  flow.closeBoard();
+  check('opens from the title or results, returns there, never mid-race', open && back && blocked && flow.phase === 'finished');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

@@ -20,9 +20,10 @@ export function createHud() {
   const screenFlash = el('screen-flash');
   let msgTimer = null;
 
-  function flash(text, ms = 1200) {
+  /** tone: 'good' or 'bad' colours the message on sideways phones. */
+  function flash(text, ms = 1200, tone = '') {
     msg.textContent = text;
-    msg.classList.add('show');
+    msg.className = `show ${tone}`;
     clearTimeout(msgTimer);
     msgTimer = setTimeout(() => msg.classList.remove('show'), ms);
   }
@@ -37,8 +38,8 @@ export function createHud() {
     },
     showAnswer({ correct, given, question: q, boostTime }, quiz) {
       const right = q.a ? 'YES' : 'NO';
-      if (correct) flash(boostTime > quiz.t.boostTime ? 'CORRECT! BIG BOOST' : 'CORRECT!', 1000);
-      else flash(given === null ? `NO LANE PICKED: IT WAS ${right}` : `WRONG: IT WAS ${right}`, 1400);
+      if (correct) flash(boostTime > quiz.t.boostTime ? 'CORRECT! BIG BOOST' : 'CORRECT!', 1000, 'good');
+      else flash(given === null ? `NO LANE PICKED: IT WAS ${right}` : `WRONG: IT WAS ${right}`, 1400, 'bad');
       // Restart the CSS animation even if one is still playing.
       screenFlash.className = '';
       void screenFlash.offsetWidth;

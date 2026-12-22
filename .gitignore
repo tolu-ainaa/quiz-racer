@@ -4,3 +4,5 @@ dist/
 .env*
 .claude/settings.local.json
 .netlify/
+.wrangler/
+.dev.vars

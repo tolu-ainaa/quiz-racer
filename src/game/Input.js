@@ -24,6 +24,7 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       // Leave browser shortcuts (Ctrl+R...) alone, and let a focused button handle its own keys.
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement) return; // typing a nickname
       if (e.target instanceof HTMLButtonElement && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) return;
       if (Object.values(BINDS).some((codes) => codes.includes(e.code))) e.preventDefault();
       if (!this.down.has(e.code)) this.pressedThisFrame.add(e.code);

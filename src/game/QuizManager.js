@@ -3,7 +3,7 @@ import { loopDelta } from './Track.js';
 // Quiz rules: when to ask, which lane counts as which answer, scoring and streaks.
 // Pure logic (no DOM, no meshes). Left lane = YES, right lane = NO.
 export const QUIZ_TUNING = {
-  approach: 40,        // metres before a zone where the question appears
+  approach: 75,        // metres before a zone where the question appears
   deadZone: 0.5,       // this close to the divider counts as "no answer"
   boostTime: 1.5,
   bigBoostTime: 2.2,   // used once the streak has reached streakGoal
