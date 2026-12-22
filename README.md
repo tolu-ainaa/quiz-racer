@@ -75,4 +75,4 @@ The page reloads by itself when you save a file. Open http://localhost:5173/?deb
 
 Created by **Tolu Aina** ([@tolu-ainaa](https://github.com/tolu-ainaa)).
 
-**Programming agent: [Claude](https://claude.com/claude-code), by Anthropic.** 🤖 Claude rode shotgun on this whole build: planning the game, writing the code, teaching the car to drift and turning raw math into engine noise. It never got to drive a full race itself, but it was an awesome pit crew.
+**Programming agent: [Claude](https://claude.com/claude-code), by Anthropic.** 🤖 Claude rode shotgun on this whole build: teaching the car to drift and turning raw math into engine noise. It never got to drive a full race itself, but it was an awesome pit crew.
