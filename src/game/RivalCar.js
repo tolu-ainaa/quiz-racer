@@ -38,7 +38,7 @@ export class RivalCar {
   }
 
   /** pose: { x, z, h, v, boost, stale } from RacePath.at(), or null when there's nothing to show. */
-  update(dt, pose, camera) {
+  update(dt, pose, camera, myPosition) {
     this.root.visible = Boolean(pose);
     if (!pose) return;
     const p = this.root.position;
@@ -58,8 +58,8 @@ export class RivalCar {
     for (const w of this.car.wheels) w.spinner.rotation.x = this.wheelSpin;
     for (const f of this.car.flames) f.visible = pose.boost;
 
-    // Fade out when it's between you and the camera, or when their signal drops.
-    const near = THREE.MathUtils.clamp((camera.position.distanceTo(p) - 2) / 6, 0.15, 1);
+    // Fade when it's on top of your car or between you and the camera, or when their signal drops.
+    const near = THREE.MathUtils.clamp(Math.min((camera.position.distanceTo(p) - 2) / 6, myPosition.distanceTo(p) / 3), 0.2, 1);
     const signal = THREE.MathUtils.clamp(2 - pose.stale, 0, 1);
     for (const m of this.materials) m.opacity = OPACITY * near * signal;
     this.tag.material.opacity = near * signal;

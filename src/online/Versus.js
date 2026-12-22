@@ -33,10 +33,10 @@ export class Versus {
     return sample;
   }
 
-  /** Moves the rival's car. Returns { place, gap, correct } or null. */
-  update(dt, t, camera) {
+  /** t: seconds since GO. Moves the rival's car. Returns { place, gap, correct } or null. */
+  update(dt, t, camera, myPosition) {
     if (!this.rival) return null;
-    this.rivalCar.update(dt, this.rival.path.at(t), camera);
+    this.rivalCar.update(dt, this.rival.path.at(t), camera, myPosition);
     return compare(this.mine, this.rival.path, t);
   }
 }
