@@ -1,4 +1,4 @@
-// Keyboard state. Exposes analog-ish axes for the car plus one-shot "pressed" events.
+// Keyboard and on-screen control state: what's held right now, plus one-shot "pressed" events.
 const BINDS = {
   throttle: ['KeyW', 'ArrowUp'],
   brake: ['KeyS', 'ArrowDown'],
@@ -17,6 +17,8 @@ export class Input {
   constructor() {
     this.down = new Set();
     this.pressedThisFrame = new Set();
+    this.fingers = new Map(); // pointer id → action that finger is holding
+    this.tapped = new Set();  // on-screen buttons tapped this frame
 
     window.addEventListener('keydown', (e) => {
       // Leave browser shortcuts (Ctrl+R...) alone, and let a focused button handle its own keys.
@@ -27,20 +29,43 @@ export class Input {
       this.down.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
-    window.addEventListener('blur', () => this.down.clear());
+    window.addEventListener('blur', () => {
+      this.down.clear();
+      this.fingers.clear();
+    });
+  }
+
+  /** A finger starts holding an on-screen control. Several fingers can hold different ones. */
+  hold(finger, action) {
+    this.fingers.set(finger, action);
+  }
+
+  release(finger) {
+    this.fingers.delete(finger);
+  }
+
+  /** One-shot on-screen button, like a single key press. */
+  tap(action) {
+    this.tapped.add(action);
+  }
+
+  touching(action) {
+    for (const a of this.fingers.values()) if (a === action) return true;
+    return false;
   }
 
   held(action) {
-    return BINDS[action].some((c) => this.down.has(c));
+    return this.touching(action) || BINDS[action].some((c) => this.down.has(c));
   }
 
   pressed(action) {
-    return BINDS[action].some((c) => this.pressedThisFrame.has(c));
+    return this.tapped.has(action) || BINDS[action].some((c) => this.pressedThisFrame.has(c));
   }
 
   /** Call once at the end of each rendered frame. */
   endFrame() {
     this.pressedThisFrame.clear();
+    this.tapped.clear();
   }
 
   get steer() {
