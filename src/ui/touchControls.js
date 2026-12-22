@@ -37,6 +37,10 @@ export function createTouchControls(input) {
     root.addEventListener(type, (e) => input.release(e.pointerId));
   }
 
+  // Long presses shouldn't open menus or start text selection mid-corner.
+  root.addEventListener('contextmenu', (e) => e.preventDefault());
+  root.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+
   return {
     /** Every frame: drop held fingers when play stops, and light up what's pressed. */
     update(phase) {
