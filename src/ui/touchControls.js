@@ -27,6 +27,11 @@ export function createTouchControls(input) {
     });
   }
 
+  // Buttons that act once per tap.
+  for (const button of root.querySelectorAll('[data-tap]')) {
+    button.addEventListener('pointerdown', () => input.tap(button.dataset.tap));
+  }
+
   // Covers lifting, the system taking the touch away, and the controls being hidden.
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     root.addEventListener(type, (e) => input.release(e.pointerId));

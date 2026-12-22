@@ -138,3 +138,14 @@ body[data-input="touch"][data-phase="racing"] #touch { display: block; }
 .drift.left { left: 20px; }
 .drift.right { right: 20px; }
 .drift.on { background: #ffd54a; border-color: #fff; color: #1d2330; transform: scale(.94); }
+
+/* Small buttons along the top right: checkpoint, pause, sound. */
+.tool, body[data-input="touch"] #mute {
+  position: absolute; top: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px;
+  font-family: inherit; font-size: 18px; line-height: 1; color: #fff; background: rgba(20,24,34,.6);
+}
+body[data-input="touch"] #mute { position: fixed; right: 12px; }
+body[data-input="touch"] #mute-label { display: none; }
+#touch-pause { right: 64px; }
+#touch-reset { right: 116px; font-size: 24px; }
+.tool:active { background: #ffd54a; color: #1d2330; }

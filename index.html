@@ -32,6 +32,8 @@
 
     <div id="touch">
       <div id="steer"><span class="left">‹</span><span class="right">›</span></div>
+      <button class="tool" id="touch-reset" data-tap="reset" tabindex="-1" aria-label="Back to checkpoint">↺</button>
+      <button class="tool" id="touch-pause" data-tap="pause" tabindex="-1" aria-label="Pause">❚❚</button>
       <button class="drift left" data-hold="handbrake" tabindex="-1">DRIFT</button>
       <button class="drift right" data-hold="handbrake" tabindex="-1">DRIFT</button>
     </div>
@@ -77,7 +79,7 @@
         <button data-action="toMenu">Title screen <kbd>Esc</kbd></button>
       </div>
     </section>
-    <button id="mute" data-action="toggleMute"></button>
+    <button id="mute" data-action="toggleMute" aria-label="Sound on or off"><span id="mute-icon"></span> <span id="mute-label"></span></button>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
