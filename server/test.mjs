@@ -6,7 +6,7 @@ import { RateLimit, isPlayerId, problemWithRun } from './src/rules.js';
 import { checkName } from './src/names.js';
 import { Room } from './src/Room.js';
 import { pickRoom } from './src/lobby-rules.js';
-import { isRecording } from './src/rules.js';
+import { TRACKS, isRecording, isTrack } from './src/rules.js';
 import { LiveRace } from '../src/online/LiveRace.js';
 import { RunSender } from '../src/online/RunSender.js';
 import { loadProfile } from '../src/online/profile.js';
@@ -40,6 +40,9 @@ console.log('\nRules');
     { ...good, total: '70' }, { ...good, total: NaN }, { ...good, laps: null }, { ...good, correct: 10 }, { ...good, correct: 1.5 }, {},
   ];
   check('impossible and malformed races are refused', bad.every((run) => problemWithRun(run) !== null));
+  check('each track has its own fastest believable time', problemWithRun({ total: 48.4, laps: [18.2, 15.1, 15.1], correct: 9 }, 'track2') !== null
+    && problemWithRun({ total: 58, laps: [20, 19, 19], correct: 9 }, 'track2') === null);
+  check('unknown tracks are refused', Object.keys(TRACKS).every(isTrack) && !['track9', 'toString', null, 1].some(isTrack));
   check('player ids must be 32 hex characters', isPlayerId(id('a')) && !isPlayerId('a') && !isPlayerId(null) && !isPlayerId(id('z')));
   const limit = new RateLimit(2, 1000);
   const tries = [limit.allow('x', 0), limit.allow('x', 1), limit.allow('x', 2), limit.allow('y', 3), limit.allow('x', 1001)];
@@ -101,27 +104,29 @@ console.log('\nSending results');
   const RUN = { total: 70, laps: [24, 23, 23], correct: 7 };
   const SAVED = { all: { rank: 1, of: 1 }, today: { rank: 1, of: 1 } };
   const make = (replies, name = 'Tolu') => {
-    const calls = [];
+    const calls = [], tracks = [];
     const player = loadProfile(memory());
     if (name) player.setName(name);
     const sender = new RunSender({
       profile: player,
       post: async (path, data) => {
         calls.push(path);
+        tracks.push(data.track);
         const reply = replies[path];
         const value = typeof reply === 'function' ? reply(data) : reply;
         if (value instanceof Error) throw value;
         return value;
       },
     });
-    return { sender, calls, player };
+    return { sender, calls, tracks, player };
   };
   const offline = Object.assign(new Error('no signal'), { status: 0 });
 
   const normal = make({ '/runs/start': { ticket: 't' }, '/runs/finish': SAVED });
-  normal.sender.start();
+  normal.sender.start('track2');
   await normal.sender.finish(RUN);
   check('a finished race is saved', normal.sender.state.name === 'saved' && normal.calls.length === 2);
+  check('and goes to the leaderboard of its own track', normal.tracks.join() === 'track2,track2');
 
   const first = make({ '/runs/start': { ticket: 't' }, '/name': ({ name }) => ({ name: name.trim() }), '/runs/finish': SAVED }, null);
   first.sender.start();
@@ -174,7 +179,7 @@ function world() {
   const later = (fn, ms) => w.timers.push({ at: w.time + ms, fn });
   const room = new Room({
     now: () => w.time,
-    seed: () => 42,
+    seed: () => w.seed ?? 42,
     send: (slot, m) => { const s = w.sockets[slot]; later(() => s.readyState === 1 && s.onmessage({ data: JSON.stringify(m) }), 40); },
     drop: (slot) => close(slot, 4000),
     alarm: (at) => { w.alarmAt = at; },
@@ -217,7 +222,7 @@ function world() {
       connect, later, now: () => w.time + clockError, name: () => name,
       post: async () => ({ code: 'ABCDEF' }),
       screen: { show: (step) => { p.step = step; }, showInvite: () => { p.step = 'invite'; }, showFound: () => { p.step = 'found'; } },
-      onFound() {}, onStarting() {}, onAlone: () => { p.alone = true; },
+      onFound: (_, track) => { p.track = track; }, onStarting() {}, onAlone: () => { p.alone = true; },
       onRace: (seed) => { p.seed = seed; p.shown = w.time; p.goAt = w.time - p.live.link.raceClock * 1000; p.result = null; },
       onRivalSample: (d) => p.samples.push(d), onNews: (t) => p.news.push(t), onResult: (r) => { p.result = r; },
     });
@@ -226,8 +231,9 @@ function world() {
   };
   return w;
 }
-function pair() {
+function pair(seed) {
   const w = world();
+  w.seed = seed;
   const ana = w.phone('Ana', 5_000), ben = w.phone('Ben', -90_000);
   ana.live.joinFriend('ABCDEF');
   w.run(1000);
@@ -296,6 +302,38 @@ console.log('\nLive races');
   cy.live.joinFriend('ABCDEF');
   w.run(15_000);
   check("a third player can't join", cy.step === 'problem' && ana.live.racing && !ana.alone);
+}
+{
+  const tracks = [42, 43, 44].map((seed) => {
+    const { ana, ben } = pair(seed);
+    return ana.track === ben.track && ana.track;
+  });
+  check('strangers get a random track, the same for both', tracks.join() === 'track1,track2,track3');
+
+  const w = world();
+  const ana = w.phone('Ana', 0), ben = w.phone('Ben', 0);
+  ana.live.invite('track3');
+  await new Promise((r) => setTimeout(r)); // the invite code arrives
+  w.run(1000);
+  ben.live.joinFriend('ABCDEF');
+  w.run(4000);
+  check("an invite uses the inviter's track", ana.track === 'track3' && ben.track === 'track3' && ana.shown && ben.shown);
+  w.run(60_000);
+  for (const p of [ana, ben]) p.live.finish({ total: (w.time - p.goAt) / 1000, correct: 8 });
+  w.run(200);
+  ana.track = ben.track = null;
+  ana.live.again();
+  ben.live.again();
+  w.run(1000);
+  check('and so does the rematch', ana.track === 'track3' && ben.track === 'track3');
+}
+{
+  // Someone whose page was open since before there was a choice of tracks.
+  const sent = [];
+  const room = new Room({ now: () => 0, seed: () => 44, send: (slot, m) => sent.push(m), drop() {}, alarm() {}, waiting() {}, save() {} });
+  room.handle('a', { t: 'hello', v: 2, name: 'Ana', me: 'a', track: 'track2' });
+  room.handle('b', { t: 'hello', name: 'Ben', me: 'b' });
+  check('an older version of the game still gets a track it has', sent.filter((m) => m.t === 'found').every((m) => m.track === 'track1'));
 }
 {
   const first = pickRoom([], 0);

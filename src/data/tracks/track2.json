@@ -1,0 +1,46 @@
+{
+  "id": "track2",
+  "name": "Desert Speedway",
+  "short": "Desert",
+  "feel": "Wide bends, high speed",
+  "theme": {
+    "sky": "#f0b27a",
+    "ground": ["#e0b574", "#d8ab69"],
+    "verge": "#c79858",
+    "bounce": "#a8763e",
+    "scenery": [["cactus", 130], ["rock", 90]]
+  },
+  "laps": 3,
+  "roadHalfWidth": 7,
+  "wallOffset": 8,
+  "finishS": 15,
+  "checkpoints": 4,
+  "billboards": [
+    { "s": 108, "ahead": 60, "left": 4, "text": "HOT LAPS ONLY", "color": "#b3361b" },
+    { "s": 339, "ahead": 60, "left": 4, "text": "STAY SHARP", "color": "#7a3fc4" },
+    { "s": 527, "ahead": 60, "left": 4, "text": "CACTUS JUICE", "color": "#2a7f42" },
+    { "s": 758, "ahead": 60, "left": 4, "text": "LEFT YES, RIGHT NO", "color": "#2456b8" }
+  ],
+  "segments": [
+    { "type": "straight", "length": 35 },
+    { "type": "quiz", "length": 65 },
+    { "type": "straight", "length": 15 },
+    { "type": "turn", "angle": -70, "radius": 60 },
+    { "type": "straight", "length": 20 },
+    { "type": "turn", "angle": -40, "radius": 90 },
+    { "type": "straight", "length": 5 },
+    { "type": "quiz", "length": 65 },
+    { "type": "straight", "length": 5 },
+    { "type": "turn", "angle": -70, "radius": 60 },
+    { "type": "straight", "length": 35 },
+    { "type": "quiz", "length": 65 },
+    { "type": "straight", "length": 15 },
+    { "type": "turn", "angle": -70, "radius": 60 },
+    { "type": "straight", "length": 20 },
+    { "type": "turn", "angle": -40, "radius": 90 },
+    { "type": "straight", "length": 5 },
+    { "type": "straight", "length": 65 },
+    { "type": "straight", "length": 5 },
+    { "type": "turn", "angle": -70, "radius": 60 }
+  ]
+}

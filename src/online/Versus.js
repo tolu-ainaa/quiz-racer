@@ -8,6 +8,11 @@ export class Versus {
     this.restart();
   }
 
+  /** Where the rival's car is, or null without one. */
+  get position() {
+    return this.rival ? this.rivalCar.root.position : null;
+  }
+
   /** live: the path fills up as they drive. Otherwise it's a saved run, and total is its time. */
   setRival({ name, live = false, samples = [], total = null }) {
     this.rival = { name, live, path: new RacePath(samples), total };

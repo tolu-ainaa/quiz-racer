@@ -5,7 +5,7 @@ body { font-family: system-ui, "Segoe UI", sans-serif; color: #fff; user-select:
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
 
-/* Sits high enough to clear the "Powered by Netlify" badge on the live site. */
+/* Clear of the bottom edge. */
 #speedo {
   position: absolute; right: 28px; bottom: 68px;
   font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums;
@@ -19,6 +19,18 @@ body { font-family: system-ui, "Segoe UI", sans-serif; color: #fff; user-select:
   background: rgba(0,0,0,.25); border-radius: 5px; overflow: hidden;
 }
 #boost-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4cc9ff, #b388ff); }
+
+/* You: red arrow. Rival: blue dot. Different shapes, so it works without telling the colours apart. */
+#mini-map {
+  position: absolute; right: 28px; bottom: 176px; width: 150px; height: 150px;
+  border-radius: 12px; background: rgba(20,24,34,.5);
+}
+#mini-map path { fill: none; stroke-linejoin: round; }
+#map-edge { stroke: rgba(0,0,0,.5); stroke-width: 9; }
+#map-road { stroke: #fff; stroke-width: 5; }
+#map-start { fill: #ffd54a; stroke: #1d2330; stroke-width: 1; }
+#map-rival { fill: #2f8cff; stroke: #fff; stroke-width: 2; }
+#mini-map #map-me { fill: #ff4b3e; stroke: #fff; stroke-width: 2; }
 
 #hint {
   position: absolute; left: 24px; bottom: 20px; font-size: 13px;
@@ -80,11 +92,12 @@ body { font-family: system-ui, "Segoe UI", sans-serif; color: #fff; user-select:
 /* Screens: <body data-phase> decides which one is visible. */
 .screen { position: fixed; inset: 0; display: none; overflow-y: auto; padding: 20px; background: rgba(15,20,32,.45); }
 body[data-phase="menu"] #screen-menu,
+body[data-phase="tracks"] #screen-tracks,
 body[data-phase="paused"] #screen-paused,
 body[data-phase="finished"] #screen-finished,
 body[data-phase="online"] #screen-online,
 body[data-phase="board"] #screen-board { display: flex; }
-body[data-phase="menu"] #hud, body[data-phase="finished"] #hud, body[data-phase="board"] #hud, body[data-phase="online"] #hud { display: none; }
+body[data-phase="menu"] #hud, body[data-phase="finished"] #hud, body[data-phase="board"] #hud, body[data-phase="online"] #hud, body[data-phase="tracks"] #hud { display: none; }
 
 .card {
   margin: auto; width: min(440px, 100%); padding: 28px 32px; border-radius: 16px;
@@ -103,9 +116,8 @@ body[data-phase="menu"] #hud, body[data-phase="finished"] #hud, body[data-phase=
 .card button.primary:hover { background: #ffe07a; }
 .card button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .card kbd { font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; padding: 5px 8px; border-radius: 6px; background: rgba(0,0,0,.18); }
-#title-best { margin: 14px 0; font-variant-numeric: tabular-nums; }
 .controls, .results { display: grid; grid-template-columns: auto auto; gap: 6px 16px; }
-.controls { font-size: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.15); }
+.controls { font-size: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.15); }
 .controls dt, .results dt { text-align: left; }
 .controls dt { font-weight: 700; color: #ffd54a; }
 .controls dd, .results dd { text-align: right; }
@@ -132,7 +144,7 @@ body[data-input="touch"][data-phase="racing"] #touch { display: block; }
 #steer .right.on { background: linear-gradient(270deg, rgba(255,255,255,.22), transparent 60%); }
 
 /* One in each corner, so the thumb that isn't steering can always reach one.
-   Raised to clear the "Powered by Netlify" badge. */
+   Raised to where thumbs rest. */
 .drift {
   position: absolute; bottom: calc(64px + var(--safe-b)); width: 84px; height: 84px; border: 3px solid rgba(255,255,255,.6); border-radius: 50%;
   font-family: inherit; font-size: 15px; font-weight: 800; color: #fff; background: rgba(20,24,34,.45);
@@ -178,6 +190,9 @@ body[data-input="touch"] #speedo {
 }
 body[data-input="touch"] #speedo small { font-size: 14px; }
 body[data-input="touch"] #boost-bar { right: calc(12px + var(--safe-r)); top: calc(114px + var(--safe-t)); bottom: auto; width: 148px; }
+body[data-input="touch"] #mini-map {
+  right: calc(12px + var(--safe-r)); top: calc(134px + var(--safe-t)); bottom: auto; width: 84px; height: 84px;
+}
 body[data-input="touch"] #message { width: 92vw; white-space: normal; text-align: center; font-size: clamp(24px, 5vw, 44px); }
 body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
 @media (orientation: landscape) {
@@ -199,9 +214,9 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
   body[data-input="touch"] #message.show { transform: translateX(-50%); }
   body[data-input="touch"] #message.good { background: #2a7f42; }
   body[data-input="touch"] #message.bad { background: #b33434; }
-  /* A new lap starts while a question is up: use the side, under the speed. */
+  /* A new lap starts while a question is up: use the side, under the race panel. */
   body[data-input="touch"] #quiz-banner.show ~ #message {
-    left: auto; right: calc(12px + var(--safe-r)); top: calc(134px + var(--safe-t)); max-width: 148px; transform: none;
+    left: calc(12px + var(--safe-l)); top: calc(154px + var(--safe-t)); max-width: 156px; transform: none;
   }
   /* The right / wrong glow stays at the edges instead of filling the screen. */
   body[data-input="touch"] #screen-flash.good { box-shadow: inset 0 0 60px #3ddc6d; }
@@ -210,6 +225,13 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
 @media (orientation: portrait) {
   body[data-input="touch"] #quiz-banner { top: calc(148px + var(--safe-t)); width: calc(100vw - 24px); max-width: 460px; min-width: 0; }
   body[data-input="touch"] #message { top: 44%; }
+  /* Below the question, so neither hides the other. */
+  body[data-input="touch"] #mini-map { top: calc(300px + var(--safe-t)); width: 76px; height: 76px; }
+}
+/* With the browser's bars showing there's no room between the speed and DRIFT, so it sits beside DRIFT. */
+@media (orientation: landscape) and (max-height: 365px) {
+  body[data-input="touch"] #mini-map { top: auto; right: calc(116px + var(--safe-r)); bottom: calc(64px + var(--safe-b)); }
+  body[data-input="touch"] #quiz-banner.show ~ #message { left: auto; right: calc(12px + var(--safe-r)); top: calc(134px + var(--safe-t)); max-width: 148px; }
 }
 
 /* Menus on small screens. */
@@ -231,8 +253,7 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
     display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center;
     width: min(720px, calc(100% - 104px)); /* leaves room for the sound button */
   }
-  .card.menu .controls { padding-top: 0; border-top: 0; }
-  #title-best { margin: 10px 0 0; font-size: 14px; }
+  .card.menu .controls { margin-top: 0; padding-top: 0; border-top: 0; }
   .results { grid-template-columns: auto 1fr; margin-bottom: 8px; font-size: 15px; gap: 5px 10px; }
   .results em { font-size: 12px; }
 }
@@ -294,7 +315,8 @@ body[data-phase="board"] #mute { display: none; }
     display: grid; grid-template: minmax(0, 1fr) auto / 250px minmax(0, 1fr); gap: 8px 16px;
     width: min(760px, 100%); padding: 12px 14px;
   }
-  .card.board h2 { margin-bottom: 6px; font-size: 22px; text-align: left; }
+  .card.board h2 { position: absolute; opacity: 0; } /* the tabs need the room */
+  .board-top .tabs { margin-bottom: 6px; }
   .board-top { min-height: 0; overflow-y: auto; }
   .board-body { grid-area: 1 / 2 / 3 / 3; }
   .card.board.renaming { display: block; width: min(440px, 100%); }
@@ -319,6 +341,7 @@ body:not([data-rival="on"]) .versus, body[data-rival="on"] .solo { display: none
 .waiting { padding: 16px 0; font-weight: 700; animation: breathe 1.6s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: 1; } to { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .waiting { animation: none; } }
+#found-from:not(:empty) + .step-text { margin-top: 10px; }
 #found-name { font-size: 30px; font-weight: 900; color: #ffd54a; overflow-wrap: anywhere; }
 #online-cancel { margin-top: 18px; }
 @media (max-height: 480px) {
@@ -327,3 +350,50 @@ body:not([data-rival="on"]) .versus, body[data-rival="on"] .solo { display: none
   #online-cancel { margin-top: 10px; }
 }
 body[data-live="on"] .not-live { display: none; }
+
+/* Track cards: a list on an upright phone, side by side when there's width. */
+.card button.track { justify-content: flex-start; gap: 14px; padding: 10px; text-align: left; }
+.track svg { flex: none; width: 84px; height: 84px; border-radius: 8px; }
+.track path { fill: none; stroke-linejoin: round; }
+.track .edge { stroke: #fff; stroke-width: 11; }
+.track .road { stroke: #3a3f4a; stroke-width: 7; }
+.track .about { display: grid; gap: 4px; font-size: 14px; font-weight: 400; line-height: 1.3; }
+.track b { font-size: 18px; font-weight: 800; }
+.track .best { font-weight: 700; font-variant-numeric: tabular-nums; color: #ffd54a; }
+@media (min-width: 560px) {
+  .card.tracks { width: min(720px, 100%); }
+  #track-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card button.track { flex-direction: column; gap: 10px; text-align: center; }
+  .track svg { width: 130px; height: 130px; }
+  .track .about { justify-items: center; }
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  .card.tracks { width: min(720px, calc(100% - 104px)); padding: 12px 16px; }
+  .card.tracks h2 { margin-bottom: 0; font-size: 22px; }
+  .card button.track { gap: 6px; padding: 8px; }
+  .track svg { width: 84px; height: 84px; }
+  .track .about { gap: 2px; font-size: 13px; }
+  .track b { font-size: 16px; }
+}
+
+/* Music switch: under the sound button. While driving on a phone it makes way for the race. */
+#music {
+  position: fixed; right: 24px; top: 60px; z-index: 1; padding: 8px 12px; border: 0; border-radius: 8px;
+  font-family: inherit; font-size: 13px; color: #fff; background: rgba(20,24,34,.75); cursor: pointer;
+}
+#music:hover { background: rgba(20,24,34,.95); }
+#music:focus-visible { outline: 3px solid #fff; }
+#music[aria-pressed="false"] #music-icon { opacity: .45; text-decoration: line-through; }
+body[data-phase="board"] #music { display: none; }
+body[data-input="touch"] #music {
+  right: calc(12px + var(--safe-r)); top: calc(64px + var(--safe-t)); width: 44px; height: 44px; padding: 0;
+  border-radius: 10px; font-size: 18px; line-height: 1; background: rgba(20,24,34,.6);
+}
+body[data-input="touch"] #music-label,
+body[data-input="touch"][data-phase="countdown"] #music, body[data-input="touch"][data-phase="racing"] #music { display: none; }
+body[data-input="touch"] #music[aria-pressed="false"]::after {
+  content: ""; position: absolute; left: 8px; right: 8px; top: 21px; height: 3px; border-radius: 2px; background: #ff6b5e; transform: rotate(-45deg);
+}
+@media (orientation: portrait) {
+  body[data-input="touch"] #music { right: calc(64px + var(--safe-r)); top: calc(12px + var(--safe-t)); }
+}

@@ -1,5 +1,5 @@
-// Best race time and best lap, kept in the browser between visits.
-const KEY = 'quizracer.track1.best';
+// Best race time and best lap on each track, kept in the browser between visits.
+const key = (track) => `quizracer.${track}.best`;
 const EMPTY = { total: null, lap: null };
 const valid = (t) => (typeof t === 'number' && Number.isFinite(t) && t > 0 ? t : null);
 
@@ -10,17 +10,17 @@ export function mergeBest(old, total, lap) {
   return { best: { total: newTotal ? total : old.total, lap: newLap ? lap : old.lap }, newTotal, newLap };
 }
 
-export function loadBest(storage = globalThis.localStorage) {
+export function loadBest(track, storage = globalThis.localStorage) {
   try {
-    const data = JSON.parse(storage.getItem(KEY));
+    const data = JSON.parse(storage.getItem(key(track)));
     return { total: valid(data?.total), lap: valid(data?.lap) };
   } catch {
     return { ...EMPTY }; // storage blocked or data damaged: play on without records
   }
 }
 
-export function saveBest(best, storage = globalThis.localStorage) {
+export function saveBest(track, best, storage = globalThis.localStorage) {
   try {
-    storage.setItem(KEY, JSON.stringify(best));
+    storage.setItem(key(track), JSON.stringify(best));
   } catch { /* storage blocked: the record just lasts until the page closes */ }
 }

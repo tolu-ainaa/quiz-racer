@@ -1,23 +1,22 @@
 import * as THREE from 'three';
 import { Input } from './game/Input.js';
-import { buildWorld } from './game/World.js';
 import { Car } from './game/Car.js';
 import { CameraRig } from './game/CameraRig.js';
-import { TrackPath } from './game/Track.js';
-import { buildTrackMesh } from './game/TrackMesh.js';
+import { TRACKS, loadTrack, trackById, saveTrack } from './game/tracks.js';
+import { Stage } from './game/Stage.js';
 import { RaceState } from './game/RaceState.js';
 import { QuizManager, QUIZ_TUNING } from './game/QuizManager.js';
-import { buildQuizZones } from './game/QuizZone.js';
 import { Smoke } from './game/Smoke.js';
 import { RivalCar } from './game/RivalCar.js';
 import { Sound } from './game/Sound.js';
-import { billboardSpots, buildBillboards } from './game/Billboards.js';
 import { GameFlow } from './game/GameFlow.js';
 import { loadBest, mergeBest, saveBest } from './game/BestTimes.js';
 import { createScreens } from './ui/screens.js';
 import { createHud } from './ui/hud.js';
+import { createMiniMap } from './ui/miniMap.js';
 import { createTouchMode } from './ui/touchMode.js';
 import { createTouchControls } from './ui/touchControls.js';
+import { createTrackPicker } from './ui/trackPicker.js';
 import { createLeaderboard } from './ui/leaderboard.js';
 import { createOnlineResult } from './ui/onlineResult.js';
 import { ONLINE, connectRoom, post } from './online/api.js';
@@ -25,9 +24,9 @@ import { loadProfile } from './online/profile.js';
 import { RunSender } from './online/RunSender.js';
 import { Versus } from './online/Versus.js';
 import { LiveRace } from './online/LiveRace.js';
+import { SeenQuestions } from './game/SeenQuestions.js';
 import { seededRandom } from './game/seededRandom.js';
 import { createOnlineScreen } from './ui/onlineScreen.js';
-import track1 from './data/tracks/track1.json';
 import questions from './data/questions.json';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
@@ -45,18 +44,10 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 600);
 
-const track = new TrackPath(track1);
-const xs = track.samples.map((p) => p.x), zs = track.samples.map((p) => p.z);
-const billboards = billboardSpots(track);
-const { sun } = buildWorld(scene, {
-  shadowSize: MOBILE ? 1024 : 2048,
-  center: { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 },
-  isClear: (x, z) => Math.abs(track.project(x, z).lateral) > track.wallOffset + 6
-    && billboards.every((b) => Math.hypot(b.x - x, b.z - z) > 14),
-});
-buildTrackMesh(track, scene);
-buildBillboards(track, scene);
-const quizZones = buildQuizZones(track, scene);
+let chosen = loadTrack(); // the player's own pick; an online race may be on another one
+let track = chosen;
+const stage = new Stage(scene, { shadowSize: MOBILE ? 1024 : 2048 });
+stage.load(track);
 const smoke = new Smoke(scene);
 const rivalCar = new RivalCar(scene);
 
@@ -67,7 +58,10 @@ const touchControls = createTouchControls(input);
 const car = new Car(scene);
 const race = new RaceState(track);
 const quiz = new QuizManager(track, questions);
+const seen = new SeenQuestions(questions);
 const hud = createHud();
+const miniMap = createMiniMap();
+miniMap.setTrack(track);
 const versus = new Versus(rivalCar);
 let along = 0;       // metres along the track
 let lateral = 0;     // metres left (+) or right (-) of the centreline
@@ -102,22 +96,45 @@ placeCar(track.startPose());
 /** seed: a live race's, so both players get the same questions. */
 function toGrid(seed) {
   race.reset();
-  quiz.reset(seed === undefined ? Math.random : seededRandom(seed));
+  if (seed === undefined) quiz.reset(Math.random, seen);
+  else quiz.reset(seededRandom(seed));
   hud.reset();
   versus.restart();
   lastCount = 0;
   placeCar(track.startPose());
 }
 
+/** Swap to another track and put the car on its grid. */
+function useTrack(next) {
+  if (next === track) return;
+  track = race.track = quiz.track = next;
+  stage.load(track);
+  miniMap.setTrack(track);
+  toGrid();
+}
+
+const trackPicker = createTrackPicker(TRACKS, {
+  bestOf: (t) => loadBest(t.id),
+  onPick(next) {
+    chosen = next;
+    saveTrack(next);
+    useTrack(next);
+    const { picking } = flow;
+    if (picking === 'race') return flow.start();
+    flow.closeTracks();
+    if (picking === 'invite') live.invite(track.id);
+    else raceGhost();
+  },
+});
+
 let lastCount = 0;    // countdown number last beeped
 let lastQuestion = null;
 let bumpCooldown = 0; // seconds until another wall thud may play
-let best = loadBest();
 document.body.dataset.online = ONLINE ? 'on' : 'off';
 const profile = loadProfile();
 const sender = new RunSender({ post, profile, onChange: (state) => onlineResult.show(state) });
 const onlineResult = createOnlineResult(sender);
-const leaderboard = createLeaderboard({ post, profile, saveName: (name) => sender.saveName(name) });
+const leaderboard = createLeaderboard({ post, profile, tracks: TRACKS, saveName: (name) => sender.saveName(name) });
 const sending = ONLINE && !DEBUG; // the test boost would make times meaningless
 
 // Opened from a friend's invite link? Then tidy the address, so a refresh doesn't join again.
@@ -126,9 +143,13 @@ if (!ONLINE || !/^[A-Z0-9]{6}$/.test(invitedTo)) invitedTo = null;
 if (invitedTo) history.replaceState(null, '', location.pathname);
 
 const onlineScreen = createOnlineScreen({
-  raceGhost,
+  raceGhost() {
+    live.stop(); // may have been searching
+    onlineScreen.show('choose');
+    flow.openTracks('ghost');
+  },
   find: () => live.find(),
-  invite: () => live.invite(),
+  invite: () => flow.openTracks('invite'),
   joinFriend: () => live.joinFriend(invitedTo),
   choose() {
     invitedTo = null;
@@ -152,11 +173,12 @@ const live = new LiveRace({
   post,
   name: () => profile.name,
   screen: onlineScreen,
-  onFound({ name }) {
+  onFound({ name }, id) {
     invitedTo = null;
+    useTrack(trackById(id)); // before the rival, who waits on its grid
     setRival({ name, live: true, samples: [gridSample()] });
   },
-  onStarting: () => { if (sending) sender.start(); },
+  onStarting: () => { if (sending) sender.start(track.id); },
   onRace(raceSeed) {
     seed = raceSeed;
     flow.start({ live: true });
@@ -183,10 +205,9 @@ function setRival(rival) {
 }
 
 async function raceGhost() {
-  live.stop();
   onlineScreen.show('busy', 'Loading the fastest race…');
   try {
-    const { name, time, samples } = await post('/ghost', {});
+    const { name, time, samples } = await post('/ghost', { track: track.id });
     if (flow.phase !== 'online') return; // went back while it was loading
     setRival({ name, samples, total: time });
     flow.start();
@@ -203,13 +224,18 @@ function showWinner() {
 }
 
 const flow = new GameFlow({
-  onBoard: () => leaderboard.open(),
+  onBoard: () => leaderboard.open(track),
   onOnline: chooseRace,
+  onTracks() {
+    screens.update(flow); // the cards have to be visible to take the focus
+    trackPicker.open(track);
+  },
   onRematch: () => live.again(),
   onMenu() {
     live.stop();
     invitedTo = null;
     setRival(null);
+    useTrack(chosen);
     toGrid();
   },
   onStart() {
@@ -217,7 +243,7 @@ const flow = new GameFlow({
     if (versus.rival?.live) setRival(null); // they left; this one's just you
     live.stop();
     toGrid();
-    if (sending) sender.start();
+    if (sending) sender.start(track.id);
   },
   onGo() {
     hud.flash('GO!', 800);
@@ -225,15 +251,11 @@ const flow = new GameFlow({
   },
   onFinish() {
     sound.finish();
-    const result = mergeBest(best, race.raceTime, race.bestLap);
+    const result = mergeBest(loadBest(track.id), race.raceTime, race.bestLap);
     if (DEBUG) {
       // The test boost would make records meaningless.
       result.newTotal = result.newLap = false;
-    } else {
-      best = result.best;
-      saveBest(best);
-    }
-    screens.showBest(best);
+    } else saveBest(track.id, result.best);
     screens.showResults(race, quiz, result);
     afterFinish = 0;
     showWinner();
@@ -249,10 +271,17 @@ const screens = createScreens({
   openBoard: () => flow.openBoard(),
   openOnline: () => flow.openOnline(),
   closeBoard: () => flow.closeBoard(),
+  closeTracks: () => flow.closeTracks(),
   toggleMute,
+  toggleMusic,
 });
-screens.showBest(best);
 screens.showMuted(sound.muted);
+screens.showMusic(sound.musicOn);
+
+function toggleMusic() {
+  sound.toggleMusic();
+  screens.showMusic(sound.musicOn);
+}
 
 function toggleMute() {
   sound.toggleMute();
@@ -272,11 +301,13 @@ window.addEventListener('blur', () => flow.pause({ auto: true }));
 
 function handleKeys() {
   if (input.pressed('mute')) toggleMute();
+  if (input.pressed('music')) toggleMusic();
   if (input.pressed('confirm')) flow.confirm();
   else if (input.pressed('pause')) {
     if (flow.phase === 'finished') flow.toMenu();
     else if (flow.phase === 'board') flow.closeBoard();
     else if (flow.phase === 'online') flow.closeOnline();
+    else if (flow.phase === 'tracks') flow.closeTracks();
     else flow.togglePause();
   } else if (input.pressed('quit') && flow.phase === 'paused') flow.toMenu();
   else if (input.pressed('reset')) {
@@ -334,12 +365,17 @@ function updateSound(dt) {
   if (flow.phase !== 'paused') lastCount = count; // so resuming doesn't repeat a beep
 
   const question = quiz.active?.question ?? null;
-  if (question && question !== lastQuestion) sound.question();
+  if (question && question !== lastQuestion) {
+    sound.question();
+    seen.add(question);
+  }
   lastQuestion = question;
   if (race.events.includes('lap')) sound.lap();
 
   const speed = car.speed / car.t.maxSpeed;
   const racing = flow.phase === 'racing';
+  // Steps back for the engine, and further back while there's a question to read.
+  sound.setMusicLevel(flow.phase === 'paused' ? 0.45 : question ? 0.55 : racing ? 0.8 : 1);
   sound.update({
     running: racing || flow.phase === 'countdown' || (flow.phase === 'finished' && speed > 0.02),
     speed,
@@ -381,7 +417,7 @@ function frame(now) {
   input.autoGas = touchMode.active;
   handleKeys();
   live.update();
-  if (flow.phase === 'menu' || flow.phase === 'online' || flow.boardFrom === 'menu') {
+  if (['menu', 'online', 'tracks'].includes(flow.phase) || flow.boardFrom === 'menu') {
     orbitCamera(dt);
   } else if (flow.phase !== 'paused' || flow.live) {
     if (flow.phase !== 'countdown') simulate(dt);
@@ -392,14 +428,11 @@ function frame(now) {
     smoke.update(dt, car);
   }
   updateVersus(dt);
-  quizZones.update(quiz.active);
-
-  // Shadow camera follows the car.
-  sun.position.set(car.position.x + 40, 80, car.position.z + 25);
-  sun.target.position.copy(car.position);
+  stage.update(car, quiz.active);
 
   updateSound(dt);
   hud.update(car, race, quiz, lateral);
+  miniMap.update(car, versus.position);
   screens.update(flow);
   touchControls.update(flow.phase);
   renderer.render(scene, camera);
@@ -410,4 +443,4 @@ requestAnimationFrame(frame);
 if (invitedTo) flow.openOnline();
 
 // Handy for tweaking from the browser console: window.game.car.t.grip = 10
-window.game = { live, versus, car, rig, scene, track, race, quiz, flow, sound, input, touchMode };
+window.game = { live, versus, car, rig, scene, stage, race, useTrack, TRACKS, renderer, quiz, flow, sound, input, touchMode };

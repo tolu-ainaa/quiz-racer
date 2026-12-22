@@ -26,15 +26,15 @@ export function createScreens(actions) {
         countdown.classList.add('pop');
       }
     },
+    showMusic(on) {
+      el('music').setAttribute('aria-pressed', String(on));
+      el('music-label').textContent = on ? 'Music on (N)' : 'Music off (N)';
+      el('music').blur();
+    },
     showMuted(muted) {
       el('mute-icon').textContent = muted ? '🔇' : '🔊';
       el('mute-label').textContent = muted ? 'Sound off (M)' : 'Sound on (M)';
       el('mute').blur(); // otherwise Space (handbrake) would press the button again
-    },
-    showBest(best) {
-      el('title-best').textContent = best.total === null
-        ? 'No best time yet'
-        : `Best race ${formatTime(best.total)} · Best lap ${formatTime(best.lap)}`;
     },
     /**
      * Who won, above the results. Without a rival it's just "Finished!".

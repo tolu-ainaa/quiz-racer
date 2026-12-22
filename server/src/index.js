@@ -1,6 +1,7 @@
 export { Leaderboard } from './leaderboard.js';
 export { Lobby } from './lobby.js';
 export { RaceRoom } from './raceRoom.js';
+import { TRACKS, isTrack } from './rules.js';
 
 // Online server for Quiz Racer. The game itself is hosted separately, so the game's
 // address has to be on this list for browsers to allow it to talk to us.
@@ -46,24 +47,30 @@ export default {
       return env.ROOM.getByName(room[1]).fetch(request);
     }
 
-    const board = env.LEADERBOARD.get(env.LEADERBOARD.idFromName('track1'));
+    const boardFor = (track) => env.LEADERBOARD.getByName(track); // each track has its own
+    const board = (data) => boardFor(data.track);
     const country = request.cf?.country ?? null; // two letters, worked out by Cloudflare
     const address = request.headers.get('cf-connecting-ip') ?? 'local';
     // POST for reading too: the player's private id mustn't end up in addresses or logs.
     const actions = {
-      'POST /api/runs/start': (data) => board.startRun(data, address),
-      'POST /api/runs/finish': (data) => board.finishRun(data, country, address),
-      'POST /api/ghost/save': (data) => board.saveGhost(data),
-      'POST /api/ghost': () => board.ghost(),
+      'POST /api/runs/start': (data) => board(data).startRun(data, address),
+      'POST /api/runs/finish': (data) => board(data).finishRun(data, country, address),
+      'POST /api/ghost/save': (data) => board(data).saveGhost(data),
+      'POST /api/ghost': (data) => board(data).ghost(),
       'POST /api/match': () => env.LOBBY.getByName('world').match(address),
       'POST /api/invite': () => env.LOBBY.getByName('world').invite(address),
-      'POST /api/name': (data) => board.setName(data, address),
-      'POST /api/board': (data) => board.board(data),
+      'POST /api/name': async (data) => {
+        // Players keep one nickname everywhere.
+        const replies = await Promise.all(Object.keys(TRACKS).map((track) => boardFor(track).setName(data, address)));
+        return replies.find((r) => r.error) ?? replies[0];
+      },
+      'POST /api/board': (data) => board(data).board(data),
     };
     const action = actions[route];
     if (!action) return reply(request, { error: 'Not found' }, 404);
     const data = await readJson(request, route === 'POST /api/ghost/save' ? MAX_RECORDING : MAX_BODY);
-    if (!data) return reply(request, { error: 'Bad request' }, 400);
+    if (data) data.track ??= 'track1'; // games from before there was a choice
+    if (!data || !isTrack(data.track)) return reply(request, { error: 'Bad request' }, 400);
     const { status = 200, ...result } = await action(data);
     return reply(request, result, status);
   },

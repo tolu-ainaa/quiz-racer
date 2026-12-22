@@ -3,21 +3,24 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Car } from '../src/game/Car.js';
-import { TrackPath, loopDelta } from '../src/game/Track.js';
+import { loopDelta } from '../src/game/Track.js';
 import { QuizManager, QUIZ_TUNING } from '../src/game/QuizManager.js';
 import { GameFlow } from '../src/game/GameFlow.js';
 import { loadBest, mergeBest, saveBest } from '../src/game/BestTimes.js';
+import { TRACKS, trackById } from '../src/game/tracks.js';
+import { TRACKS as LIMITS, problemWithRun } from '../server/src/rules.js';
+import { trackMap } from '../src/game/trackMap.js';
 import { Sound, engineTone } from '../src/game/Sound.js';
+import { LOOP, arrange } from '../src/game/Music.js';
 import { billboardSpots } from '../src/game/Billboards.js';
 import { Input } from '../src/game/Input.js';
 import { fovFor } from '../src/game/CameraRig.js';
 import { RacePath, compare } from '../src/online/RacePath.js';
+import { SeenQuestions } from '../src/game/SeenQuestions.js';
 import { seededRandom } from '../src/game/seededRandom.js';
 import { RaceState, formatTime } from '../src/game/RaceState.js';
 
 const STEP = 1 / 120;
-const trackDef = JSON.parse(readFileSync(new URL('../src/data/tracks/track1.json', import.meta.url), 'utf8'));
-
 const questions = JSON.parse(readFileSync(new URL('../src/data/questions.json', import.meta.url), 'utf8'));
 
 let failures = 0;
@@ -78,14 +81,7 @@ console.log('\nCar handling');
 
 // ---------------------------------------------------------------- track
 console.log('\nTrack');
-const track = new TrackPath(trackDef);
-check('loop closes', track.closureError < 0.5 && track.headingError < 0.01,
-  `gap ${track.closureError.toFixed(3)} m, heading ${track.headingError.toFixed(4)} rad`);
-check('has 3 quiz zones', track.zones.length === 3);
-for (const z of track.zones) {
-  const len = z.endS - z.startS;
-  check(`zone ${z.index} lasts ~2 s at 110 km/h`, Math.abs(len / (110 / 3.6) - 2) < 0.4, `${len} m`);
-}
+let track = TRACKS[0]; // most checks run on the first track; "Every track" below switches
 {
   const p = track.samples[50];
   const left = track.project(p.x + Math.cos(p.h) * 3, p.z - Math.sin(p.h) * 3);
@@ -192,6 +188,8 @@ console.log('\nQuiz');
   check('no duplicate questions', new Set(questions.map((q) => q.q)).size === questions.length, `${questions.length} questions`);
   // Work out the arithmetic ones, so a typo in the answer key can't slip through.
   const wrong = questions.filter(({ q, a }) => {
+    const percent = q.match(/^(\d+)% of (\d+) = (\d+)\?$/);
+    if (percent) return (percent[1] * percent[2] === percent[3] * 100) !== a;
     const m = q.match(/^(\d+) ([×÷+−]) (\d+) = (\d+)\?$/);
     if (!m) return false;
     const [x, y, r] = [+m[1], +m[3], +m[4]];
@@ -199,15 +197,39 @@ console.log('\nQuiz');
   });
   check('arithmetic answers are correct', wrong.length === 0, wrong.map((q) => q.q).join(' | '));
 
-  let balanced = true, unique = true;
+  const counts = [1, 2, 3].map((level) => [true, false].map((a) => questions.filter((q) => q.level === level && q.a === a).length));
+  check('each level has plenty of YES and NO questions', counts.flat().every((n) => n >= 100), counts.join(' / '));
+
+  let balanced = true, unique = true, harder = true;
   for (let i = 0; i < 300; i++) {
     const { deck } = new QuizManager(track, questions);
     const yes = deck.filter((q) => q.a).length;
     if (deck.length !== 9 || yes < 4 || yes > 5) balanced = false;
     if (new Set(deck).size !== 9) unique = false;
+    if (deck.map((q) => q.level).join('') !== '111222333') harder = false;
   }
   check('each race has 9 questions, 4–5 of them YES', balanced);
   check('no repeats within a race', unique);
+  check('lap 1 is easiest, lap 3 is hardest', harder);
+
+  // Someone playing 80 solo races, closing the page after each one.
+  let saved = null;
+  const storage = { getItem: () => saved, setItem: (_, v) => { saved = v; } };
+  const solo = new QuizManager(track, questions);
+  const games = [];
+  for (let i = 0; i < 80; i++) {
+    const seen = new SeenQuestions(questions, storage);
+    solo.reset(Math.random, seen);
+    solo.deck.forEach((q) => seen.add(q));
+    games.push(solo.deck);
+  }
+  const all = games.flat();
+  const firstRepeat = all.findIndex((q, i) => all.indexOf(q) !== i);
+  check('playing alone, nothing comes back for a long time', firstRepeat >= 50 * 9, `first repeat in game ${Math.floor(firstRepeat / 9) + 1}`);
+  check('and never in the next game, even once the pool runs out', games.every((g, i) => i === 0 || !g.some((q) => games[i - 1].includes(q))));
+  const damaged = new SeenQuestions(questions, { getItem: () => '{oops', setItem() { throw new Error('blocked'); } });
+  damaged.add(questions[0]);
+  check('works with browser storage blocked or damaged', damaged.has(questions[0]) && !damaged.has(questions[1]));
 
   const order = (seed) => new QuizManager(track, questions, seededRandom(seed)).deck.map((q) => q.q).join();
   check('two players with the same seed get the same questions in the same order', order(7) === order(7) && order(7) !== order(8));
@@ -290,6 +312,14 @@ console.log('\nMenus and best times');
   check('title screen ignores pause, restart, quit and finish', flow.phase === 'menu' && log.length === 0);
 
   flow.confirm();
+  const picking = flow.phase === 'tracks' && flow.picking === 'race';
+  flow.closeTracks();
+  const back = flow.phase === 'menu';
+  flow.openOnline(); flow.openTracks('invite'); flow.closeTracks();
+  check('start asks for a track, and back returns where you came from', picking && back && flow.phase === 'online');
+  flow.closeOnline();
+  log.length = 0;
+  flow.start();
   let t = 0;
   while (flow.phase === 'countdown' && t < 10) { flow.tick(STEP); t += STEP; }
   check('countdown lasts 3 s, then GO', flow.phase === 'racing' && Math.abs(t - 3) < 0.02 && log.join() === 'start,go', `${t.toFixed(2)} s`);
@@ -316,15 +346,16 @@ console.log('\nMenus and best times');
 {
   const store = new Map();
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
-  const first = mergeBest(loadBest(storage), 70, 23);
-  saveBest(first.best, storage);
-  check('first race sets both records, and they reload', first.newTotal && first.newLap && loadBest(storage).total === 70 && loadBest(storage).lap === 23);
-  const second = mergeBest(loadBest(storage), 72, 22);
+  const first = mergeBest(loadBest('track1', storage), 70, 23);
+  saveBest('track1', first.best, storage);
+  check('first race sets both records, and they reload', first.newTotal && first.newLap && loadBest('track1', storage).total === 70 && loadBest('track1', storage).lap === 23);
+  check('each track has its own records, and older ones are kept', loadBest('track2', storage).total === null && store.has('quizracer.track1.best'));
+  const second = mergeBest(loadBest('track1', storage), 72, 22);
   check('slower race with a faster lap only beats the lap', !second.newTotal && second.newLap && second.best.total === 70 && second.best.lap === 22);
   store.set([...store.keys()][0], '{broken');
   const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
-  saveBest(first.best, blocked);
-  check('damaged or blocked storage is ignored', loadBest(storage).total === null && loadBest(blocked).lap === null);
+  saveBest('track1', first.best, blocked);
+  check('damaged or blocked storage is ignored', loadBest('track1', storage).total === null && loadBest('track1', blocked).lap === null);
 }
 {
   const { race } = quizRace((q) => (q.a ? 3.5 : -3.5));
@@ -346,6 +377,13 @@ console.log('\nSound, drift and scenery');
   sound.correct(true); sound.wrong(); sound.bump(1); // before the first key press: must do nothing, not crash
   sound.update({ running: true, speed: 1, throttle: true, boosting: false, drift: 1 });
   check('mute is remembered, and sounds before the first key press are ignored', new Sound(storage).muted && !sound.ctx);
+  const before = new Sound(storage).musicOn;
+  sound.toggleMusic();
+  sound.setMusicLevel(0.5);
+  check('music starts on, and switching it off is remembered separately', before && !new Sound(storage).musicOn && new Sound(storage).muted);
+  const tune = arrange();
+  const inKey = tune.filter((e) => e.midi).every((e) => [0, 2, 4, 5, 7, 9, 11].includes(e.midi % 12)); // C major, like the answer chimes
+  check('the music stays in key with the chimes and inside its loop', inKey && tune.every((e) => e.t >= 0 && e.t < LOOP), `${tune.length} notes, ${LOOP.toFixed(0)} s loop`);
 }
 {
   const car = newCar();
@@ -355,12 +393,6 @@ console.log('\nSound, drift and scenery');
   for (let i = 0; i < 90; i++) { car.update(STEP, keys(['throttle', 'handbrake'], 1)); slide = Math.max(slide, car.drift); }
   check('normal cornering makes no tire smoke, a handbrake drift does', grip === 0 && slide > 0.3, `${grip.toFixed(2)} / ${slide.toFixed(2)}`);
 }
-{
-  const spots = billboardSpots(track);
-  const gap = Math.min(...spots.flatMap((b) => [b, ...b.ends]).map((p) => Math.abs(track.project(p.x, p.z).lateral) - track.wallOffset));
-  check('billboards stand clear of the walls', spots.length === 4 && gap > 2, `${gap.toFixed(1)} m`);
-}
-
 // ---------------------------------------------------------------- touch controls
 console.log('\nTouch controls');
 {
@@ -385,7 +417,11 @@ console.log('\nTouch controls');
   input.endFrame();
   check('a tapped button acts once', tapped && !input.pressed('pause'));
 
-  // A whole race using only left / right taps: automatic gas must be drivable flat out.
+}
+// A whole race using only left / right taps: automatic gas must be drivable flat out.
+function tapRace() {
+  const input = new Input();
+  input.autoGas = true;
   const car = newCar();
   const race = new RaceState(track);
   let proj = placeOnTrack(car, race, track.startPose());
@@ -401,12 +437,54 @@ console.log('\nTouch controls');
     if (proj.hitWall) walls++;
     race.update(STEP, proj.s);
   }
-  check('a full race works with taps alone', race.finished && walls === 0, `${formatTime(race.raceTime)}, wall touches ${walls}`);
+  return { race, walls };
 }
 {
   const side = (aspect) => 2 * Math.atan(Math.tan((fovFor(68, aspect) * Math.PI) / 360) * aspect) * (180 / Math.PI);
   check('upright phones see enough road; wide screens are unchanged', side(375 / 812) > 49.9 && fovFor(68, 16 / 9) === 68, `${side(375 / 812).toFixed(0)}° across`);
 }
+
+// ---------------------------------------------------------------- every track
+check('unknown saved track falls back to the first', trackById('gone') === TRACKS[0] && trackById('track3').name === 'Snow Twist');
+for (track of TRACKS) {
+  console.log(`\nEvery track: ${track.name}`);
+  check('loop closes', track.closureError < 0.5 && track.headingError < 0.01, `${track.length.toFixed(0)} m, gap ${track.closureError.toFixed(3)} m`);
+  const seconds = track.zones.map((z) => (z.endS - z.startS) / (110 / 3.6));
+  check('3 quiz zones, each about 2 s long at 110 km/h', track.zones.length === 3 && seconds.every((t) => Math.abs(t - 2) < 0.4));
+
+  // Separate bits of road must not run into each other.
+  let nearest = Infinity;
+  for (const p of track.samples.filter((_, i) => i % 4 === 0)) {
+    for (const q of track.samples) {
+      if (Math.abs(loopDelta(p.s, q.s, track.length)) > 80) nearest = Math.min(nearest, Math.hypot(p.x - q.x, p.z - q.z));
+    }
+  }
+  check('the road never comes close to itself', nearest > track.wallOffset * 2 + 6, `${nearest.toFixed(0)} m apart`);
+
+  const spots = billboardSpots(track);
+  const gap = Math.min(...spots.flatMap((b) => [b, ...b.ends]).map((p) => Math.abs(track.project(p.x, p.z).lateral) - track.wallOffset));
+  check('billboards stand clear of the walls', spots.length === 4 && gap > 2, `${gap.toFixed(1)} m`);
+
+  const map = trackMap(track);
+  const spotsOnMap = track.samples.map((p) => map.place(p.x, p.z));
+  check('fits on the mini-map', spotsOnMap.every((p) => p.x >= 8.9 && p.x <= 91.1 && p.y >= 8.9 && p.y <= 91.1));
+  const grid = track.startPose();
+  const [here, ahead] = [0, 10].map((d) => map.place(grid.x + Math.sin(grid.heading) * d, grid.z + Math.cos(grid.heading) * d));
+  check('and starts off pointing up', ahead.y < here.y && Math.abs(ahead.x - here.x) < 0.01);
+
+  const taps = tapRace();
+  check('a full race works with taps alone', taps.race.finished && taps.walls === 0, `${formatTime(taps.race.raceTime)}, best lap ${formatTime(taps.race.bestLap)}`);
+
+  const good = quizRace((q) => (q.a ? 3.5 : -3.5));
+  const min = (k) => Math.min(...good.windows.map((w) => w[k]));
+  check('all 9 questions can be answered', good.race.finished && good.quiz.correct === 9, `${formatTime(good.race.raceTime)}`);
+  const fastest = [taps.race, good.race].sort((a, b) => a.raceTime - b.raceTime)[0];
+  const slack = fastest.raceTime / LIMITS[track.id]?.race;
+  check('the leaderboard accepts a perfect race, but nothing much faster', slack > 1.08 && slack < 1.25
+    && problemWithRun({ total: fastest.raceTime, laps: fastest.lapTimes, correct: 9 }, track.id) === null, `limit ${LIMITS[track.id]?.race} s`);
+  check('at least 1.2 s in the zone and 2.3 s from first sight', min('inZoneFor') >= 1.2 && min('seenFor') >= 2.3, `${min('inZoneFor').toFixed(2)} s in zone, ${min('seenFor').toFixed(2)} s in view`);
+}
+[track] = TRACKS;
 
 console.log('\nLeaderboard screen');
 {

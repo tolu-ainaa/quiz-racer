@@ -11,9 +11,10 @@ export function buildTrackMesh(track, scene) {
 
   // Asphalt.
   group.add(ribbon(S, -hw, hw, 0.02, () => '#4a4f5a'));
-  // Grass-coloured run-off strip between road edge and wall.
-  group.add(ribbon(S, hw, wall, 0.015, () => '#5d9e45'));
-  group.add(ribbon(S, -wall, -hw, 0.015, () => '#5d9e45'));
+  const { verge } = track.def.theme;
+  // Ground-coloured run-off strip between road edge and wall.
+  group.add(ribbon(S, hw, wall, 0.015, () => verge));
+  group.add(ribbon(S, -wall, -hw, 0.015, () => verge));
   // White edge lines, red/white curbs on the corners.
   const edge = (i) => (curve(i) ? (Math.floor(S[i].s / 3) % 2 ? '#e8e8e8' : '#d8363a') : '#f2f2f2');
   group.add(ribbon(S, hw - 0.5, hw, 0.03, edge));

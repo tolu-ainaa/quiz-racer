@@ -1,0 +1,50 @@
+{
+  "id": "track3",
+  "name": "Snow Twist",
+  "short": "Snow",
+  "feel": "Tight corners, drifting",
+  "theme": {
+    "sky": "#9dbddb",
+    "ground": ["#eaf1f8", "#dde8f2"],
+    "verge": "#c4d4e3",
+    "bounce": "#b9cde0",
+    "scenery": [["pine", 240], ["snowman", 14]]
+  },
+  "laps": 3,
+  "roadHalfWidth": 7,
+  "wallOffset": 8,
+  "finishS": 15,
+  "checkpoints": 4,
+  "billboards": [
+    { "s": 89, "ahead": 50, "left": 4, "text": "BRAIN FREEZE", "color": "#0f7f86" },
+    { "s": 310, "ahead": 50, "left": 4, "text": "SLOW IN, FAST OUT", "color": "#7a3fc4" },
+    { "s": 447, "ahead": 50, "left": 4, "text": "HOT COCOA CO.", "color": "#8a4b1f" },
+    { "s": 667, "ahead": 50, "left": 4, "text": "LEFT YES, RIGHT NO", "color": "#2456b8" }
+  ],
+  "segments": [
+    { "type": "straight", "length": 30 },
+    { "type": "quiz", "length": 55 },
+    { "type": "straight", "length": 14 },
+    { "type": "turn", "angle": -90, "radius": 24 },
+    { "type": "straight", "length": 14 },
+    { "type": "turn", "angle": 90, "radius": 24 },
+    { "type": "straight", "length": 14 },
+    { "type": "turn", "angle": -90, "radius": 24 },
+    { "type": "straight", "length": 15 },
+    { "type": "quiz", "length": 55 },
+    { "type": "straight", "length": 10 },
+    { "type": "turn", "angle": -90, "radius": 24 },
+    { "type": "straight", "length": 30 },
+    { "type": "quiz", "length": 55 },
+    { "type": "straight", "length": 14 },
+    { "type": "turn", "angle": -90, "radius": 24 },
+    { "type": "straight", "length": 14 },
+    { "type": "turn", "angle": 90, "radius": 24 },
+    { "type": "straight", "length": 14 },
+    { "type": "turn", "angle": -90, "radius": 24 },
+    { "type": "straight", "length": 15 },
+    { "type": "straight", "length": 55 },
+    { "type": "straight", "length": 10 },
+    { "type": "turn", "angle": -90, "radius": 24 }
+  ]
+}

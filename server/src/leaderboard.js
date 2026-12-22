@@ -3,7 +3,7 @@ import { checkName } from './names.js';
 import { RateLimit, isPlayerId, isRecording, problemWithRun } from './rules.js';
 import { KINDS, Store, dayOf } from './store.js';
 
-// One shared leaderboard for the whole world.
+// The world leaderboard and fastest ghost of one track. There's one of these per track.
 export class Leaderboard extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -31,13 +31,13 @@ export class Leaderboard extends DurableObject {
     return { name };
   }
 
-  finishRun({ ticket: id, player, name: raw, total, laps, correct }, country, address) {
+  finishRun({ ticket: id, player, name: raw, total, laps, correct, track }, country, address) {
     const now = Date.now();
     if (!isPlayerId(player) || typeof id !== 'string') return { error: 'Bad request', status: 400 };
     if (!this.limit.allow(address, now)) return { error: 'Too many races from here. Try again in a few minutes.', status: 429 };
     const { name, error } = checkName(raw);
     if (error) return { error, status: 422 };
-    const problem = problemWithRun({ total, laps, correct });
+    const problem = problemWithRun({ total, laps, correct }, track);
     if (problem) return { error: problem, status: 422 };
     const ticket = this.store.ticket(id, player, now);
     if (!ticket) return { error: 'This race has expired', status: 422 };
@@ -66,7 +66,7 @@ export class Leaderboard extends DurableObject {
   }
 
   ghost() {
-    return this.store.ghost() ?? { error: 'Nobody has recorded a race yet. Finish one to be the first.', status: 404 };
+    return this.store.ghost() ?? { error: 'Nobody has recorded a race on this track yet. Finish one to be the first.', status: 404 };
   }
 
   board({ kind, period, player }) {

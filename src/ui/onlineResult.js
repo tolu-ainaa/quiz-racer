@@ -3,7 +3,7 @@ import { setUpNameForm } from './nameForm.js';
 /** What the player gets to read after a race is saved: { all, today } are { rank, of }. */
 export function rankText({ all, today }) {
   const count = (n) => n.toLocaleString('en');
-  if (all.rank === 1) return 'You hold the world record!';
+  if (all.rank === 1) return 'You hold the world record on this track!';
   return `World rank ${count(all.rank)} of ${count(all.of)} · Today ${count(today.rank)} of ${count(today.of)}`;
 }
 

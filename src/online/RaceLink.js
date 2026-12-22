@@ -1,7 +1,7 @@
 // The live connection to a race room. No DOM, so it can be tested in Node.
 //
 // Events passed to on(event, data):
-//   waiting, found { rival, seed }, start, rivalSample (a list, see RacePath.js), rivalDone { total, correct },
+//   waiting, found { rival, seed, track }, start, rivalSample (a list, see RacePath.js), rivalDone { total, correct },
 //   result { outcome, rival }, rematch (they want one), gone ('left' or 'offline'), problem (text)
 const PINGS = 5;
 const RETRY = 1500;
@@ -20,9 +20,10 @@ export class RaceLink {
     this.stage = 'off'; // off, waiting, found, racing, over
   }
 
-  join(code, name) {
+  /** track: the id this player picked for an invite. Otherwise the room decides. */
+  join(code, name, track = null) {
     this.leave();
-    Object.assign(this, { code, name, retries: 0, full: 0, stage: 'waiting' });
+    Object.assign(this, { code, name, track, retries: 0, full: 0, stage: 'waiting' });
     this.open();
   }
 
@@ -33,7 +34,7 @@ export class RaceLink {
     this.pongs = 0;
     this.answered = false;
     socket.onopen = () => {
-      this.send('hello', { name: this.name, me: this.me });
+      this.send('hello', { v: 2, name: this.name, me: this.me, track: this.track ?? undefined });
       this.ping();
     };
     socket.onmessage = (e) => { if (socket === this.socket) this.receive(JSON.parse(e.data)); };

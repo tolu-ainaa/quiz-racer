@@ -2,7 +2,7 @@
 
 A low-poly RC racing game that quizzes you at full speed. When a question pops up, you have about three seconds to steer into the **YES** lane or the **NO** lane. Get it right and you get a speed boost. Get it wrong and your car sputters.
 
-Three laps, nine questions, one best time to beat. It runs in your browser and is built with [Three.js](https://threejs.org/).
+Three tracks, three laps, nine questions, one best time to beat. It runs in your browser and is built with [Three.js](https://threejs.org/).
 
 **[▶ Play it now: quiz-racer.netlify.app](https://quiz-racer.netlify.app)** on a computer or phone
 
@@ -26,7 +26,7 @@ npm install
 npm run dev
 ```
 
-**3. Open http://localhost:5173** and press **Enter** to race.
+**3. Open http://localhost:5173** and press **Enter** to pick a track and race.
 
 To stop the game server, press **Ctrl+C** in the terminal.
 
@@ -46,6 +46,7 @@ The game is already running, maybe in another terminal. Just open http://localho
 | Enter | Start, resume or race again |
 | Esc / P | Pause (the game also pauses if you switch windows) |
 | M | Sound on / off |
+| N | Music on / off |
 | R / Q while paused | Restart the race / quit to the title |
 
 ### On a phone or tablet
@@ -60,6 +61,17 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 | ↺ | Back to the last checkpoint |
 | ❚❚ | Pause |
 | 🔊 | Sound on / off |
+| 🎵 (in the menus) | Music on / off |
+
+## Tracks
+
+| Track | What it's like |
+|---|---|
+| **Sunny Loop** | A bit of everything |
+| **Desert Speedway** | Wide bends you can take flat out |
+| **Snow Twist** | Tight corners that reward a tidy line or a drift |
+
+Pick one when you start a race. Each has its own best times, world leaderboard and fastest ghost. The mini-map shows you as a red arrow and your rival as a blue dot.
 
 ## How speed works
 
@@ -72,22 +84,24 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 - Be in the **left lane for YES** or the **right lane for NO** when you leave the coloured zone.
 - **Right answer:** a speed boost. After three in a row, your boosts last longer until you miss one.
 - **Wrong answer, or sitting on the divider:** you slow down for a second.
+- **Each lap is harder:** easy questions on lap 1, harder on lap 2 and the hardest on lap 3.
+- **600 questions:** racing alone, you won't see one again until you've been through most of its level.
 
-Your best race and best lap are saved in the browser you play in.
+Your best race and best lap on each track are saved in the browser you play in.
 
 ## Race someone online
 
 Choose **Race online** on the title screen:
 
-- **Find an opponent** pairs you with anyone in the world who's looking for a race.
-- **Invite a friend** gives you a link to send. The race starts when they join.
-- **Race the fastest ghost** replays the fastest saved race, so there's always someone to chase.
+- **Find an opponent** pairs you with anyone in the world who's looking for a race, on a random track.
+- **Invite a friend** lets you pick the track and gives you a link to send. The race starts when they join.
+- **Race the fastest ghost** replays the fastest saved race on a track, so there's always someone to chase.
 
 Your rival is a see-through blue car with their name above it. You can drive through each other, so nobody gets knocked off. Both players start at the same moment and get the same questions. A live race can't be paused.
 
 ## Global leaderboard
 
-Finish a race, pick a nickname, and you're on the board. See the best races and best laps, for today or all time.
+Finish a race, pick a nickname, and you're on the board. See the best races and best laps on each track, for today or all time.
 
 There's no account or email. Your nickname, country and best times are public. The country comes from your internet connection, and your exact location is never stored.
 
@@ -95,11 +109,12 @@ There's no account or email. Your nickname, country and best times are public. T
 
 | To change | Edit |
 |---|---|
-| Questions | `src/data/questions.json` (8 words or fewer, with a similar number of YES and NO answers) |
-| Track layout and billboards | `src/data/tracks/track1.json` |
+| Questions | `src/data/questions.json` (8 words or fewer; `level` 1 to 3 is the lap it appears on; keep YES and NO even) |
+| Track layout, colours, scenery and billboards | `src/data/tracks/` (a new track also goes in `src/game/tracks.js` and `server/src/rules.js`) |
 | Car handling | `CAR_TUNING` in `src/game/Car.js` |
 | Boost, slowdown and question timing | `QUIZ_TUNING` in `src/game/QuizManager.js` |
 | Sounds | `src/game/Sound.js` (all generated in code, no audio files) |
+| Background music | `src/game/Music.js` (chords, melody and speed are lists at the top) |
 
 The page reloads by itself when you save a file. Open http://localhost:5173/?debug for a test boost on **Shift**; best times aren't saved in that mode.
 

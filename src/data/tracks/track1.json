@@ -1,5 +1,15 @@
 {
+  "id": "track1",
   "name": "Sunny Loop",
+  "short": "Sunny",
+  "feel": "A bit of everything",
+  "theme": {
+    "sky": "#8fd3ff",
+    "ground": ["#7cc35a", "#72b852"],
+    "verge": "#5d9e45",
+    "bounce": "#5c8a3a",
+    "scenery": [["tree", 260]]
+  },
   "laps": 3,
   "roadHalfWidth": 7,
   "wallOffset": 8,

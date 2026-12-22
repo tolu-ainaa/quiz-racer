@@ -21,11 +21,16 @@ export class QuizManager {
     this.reset();
   }
 
-  /** Start of a race: new shuffled questions, score back to zero. Same rng seed = same questions. */
-  reset(rng = this.rng) {
+  /**
+   * Start of a race: new questions, score back to zero. Each lap is a level harder.
+   * seen (SeenQuestions): avoid what this player has had before. Leave it out for live races,
+   * where the same rng seed has to give both players the same questions.
+   */
+  reset(rng = this.rng, seen = null) {
     this.rng = rng;
+    this.seen = seen;
     this.total = this.track.zones.length * this.track.laps;
-    this.deck = this.buildDeck(this.total);
+    this.decks = this.buildDecks(); // one list per lap
     this.active = null;        // { zone, question, inZone, remaining (1 → 0) }
     this.asked = new Set();    // "zone:lap", so respawning can't re-ask a zone
     this.answered = 0;
@@ -34,15 +39,34 @@ export class QuizManager {
     this.bestStreak = 0;
   }
 
-  // Half YES, half NO (give or take one), in random order, no repeats.
-  buildDeck(count) {
-    const yes = this.shuffle(this.questions.filter((q) => q.a));
-    const no = this.shuffle(this.questions.filter((q) => !q.a));
-    const extra = this.rng() < 0.5 ? 1 : 0;
-    const nYes = Math.floor((count + extra) / 2);
-    const deck = [...yes.slice(0, nYes), ...no.slice(0, count - nYes)];
-    if (deck.length < count) throw new Error(`Not enough questions: need ${count} per race, balanced YES/NO`);
-    return this.shuffle(deck);
+  /** Every question of the race, in the order they'll come up. */
+  get deck() {
+    return this.decks.flat();
+  }
+
+  // Level 1 on lap 1, level 2 on lap 2 and so on. Each lap mixes YES and NO, and so does the
+  // whole race (give or take one), so always picking the same lane doesn't pay.
+  buildDecks() {
+    const { laps, zones: { length: perLap } } = this.track;
+    const hardest = Math.max(...this.questions.map((q) => q.level));
+    // With an odd number per lap, half the laps get the extra YES and half the extra NO.
+    const first = this.rng() < 0.5 ? 0 : 1;
+    const extras = this.shuffle(Array.from({ length: laps }, (_, i) => (i + first) % 2));
+    return extras.map((extra, i) => {
+      const level = this.questions.filter((q) => q.level === Math.min(i + 1, hardest));
+      const yes = Math.floor((perLap + extra) / 2);
+      return this.shuffle([...this.pick(level.filter((q) => q.a), yes), ...this.pick(level.filter((q) => !q.a), perLap - yes)]);
+    });
+  }
+
+  /** New questions first. Once they run out, a random few of the ones seen longest ago. */
+  pick(questions, count) {
+    if (questions.length < count) throw new Error(`Not enough questions: need ${count}, have ${questions.length}`);
+    const fresh = this.shuffle(this.seen ? questions.filter((q) => !this.seen.has(q)) : questions);
+    if (fresh.length >= count) return fresh.slice(0, count);
+    const old = this.seen.oldest(questions);
+    const need = count - fresh.length;
+    return [...fresh, ...this.shuffle(old.slice(0, Math.max(need, Math.floor(old.length / 2)))).slice(0, need)];
   }
 
   shuffle(list) {
@@ -107,7 +131,7 @@ export class QuizManager {
       const key = `${zone.index}:${lap}`;
       if (lap > race.totalLaps || this.asked.has(key)) continue;
       this.asked.add(key);
-      this.active = { zone, question: this.deck.pop(), inZone: false, remaining: 1 };
+      this.active = { zone, question: this.decks[lap - 1][zone.index], inZone: false, remaining: 1 };
       return;
     }
   }

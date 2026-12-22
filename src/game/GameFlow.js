@@ -1,10 +1,11 @@
 // Which screen the game is on, and which moves between screens are allowed.
-// Phases: menu → countdown → racing → finished, with paused reachable from countdown or racing,
-// board (the leaderboard) reachable from menu or finished, and online (choosing an opponent) from menu.
+// Phases: menu → tracks (picking one) → countdown → racing → finished, with paused reachable from
+// countdown or racing, board (the leaderboard) from menu or finished, and online (choosing an
+// opponent) from menu. Online also goes through tracks to pick one for an invite or a ghost.
 export const COUNTDOWN_SECONDS = 3;
 
 export class GameFlow {
-  /** hooks: { onMenu, onStart, onGo, onFinish, onBoard, onOnline, onRematch }, all optional. */
+  /** hooks: { onMenu, onStart, onGo, onFinish, onBoard, onOnline, onTracks, onRematch }, all optional. */
   constructor(hooks = {}) {
     this.hooks = hooks;
     this.phase = 'menu';
@@ -12,12 +13,15 @@ export class GameFlow {
     this.resumeTo = null; // phase to go back to after a pause
     this.live = false; // racing a real person: the clock can't be stopped
     this.boardFrom = null; // phase to go back to from the leaderboard
+    this.tracksFrom = null; // and from the track picker
+    this.picking = null; // what the track is for: 'race', 'invite' or 'ghost'
   }
 
-  /** Main action (Enter): start, resume or race again, depending on the screen. */
+  /** Main action (Enter): pick a track, resume or race again, depending on the screen. */
   confirm() {
     if (this.phase === 'finished' && this.live) this.hooks.onRematch?.();
-    else if (this.phase === 'menu' || this.phase === 'finished') this.start();
+    else if (this.phase === 'menu') this.openTracks('race');
+    else if (this.phase === 'finished') this.start();
     else if (this.phase === 'paused') this.togglePause();
   }
 
@@ -58,6 +62,18 @@ export class GameFlow {
     this.boardFrom = this.phase;
     this.phase = 'board';
     this.hooks.onBoard?.();
+  }
+
+  openTracks(picking) {
+    if (this.phase !== 'menu' && this.phase !== 'online') return;
+    this.tracksFrom = this.phase;
+    this.picking = picking;
+    this.phase = 'tracks';
+    this.hooks.onTracks?.();
+  }
+
+  closeTracks() {
+    if (this.phase === 'tracks') this.phase = this.tracksFrom;
   }
 
   openOnline() {
