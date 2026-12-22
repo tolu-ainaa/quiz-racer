@@ -4,9 +4,11 @@ A low-poly RC racing game that quizzes you at full speed. When a question pops u
 
 Three laps, nine questions, one best time to beat. It runs in your browser and is built with [Three.js](https://threejs.org/).
 
+**[▶ Play it now: quiz-racer.netlify.app](https://quiz-racer.netlify.app)** (you need a keyboard)
+
 ![The RC car drifting into a corner past a "THINK FAST!" billboard](docs/screenshot.jpg)
 
-## Play it
+## Run it on your computer
 
 You need [Node.js](https://nodejs.org/) (version 22.12 or newer; the LTS download is fine) and [Git](https://git-scm.com/).
 
@@ -70,6 +72,15 @@ The page reloads by itself when you save a file. Open http://localhost:5173/?deb
 |---|---|
 | `npm run test:sim` | Tests the car physics, track, laps, quiz, menus and sound rules |
 | `npm run build` | Builds the game into `dist/` |
+
+### Publish an update
+
+The live site is hosted on Netlify. With the [Netlify CLI](https://docs.netlify.com/cli/get-started/) signed in and linked to the site:
+
+```powershell
+npm run build
+netlify deploy --prod --no-build --dir dist
+```
 
 ## Credits
 
