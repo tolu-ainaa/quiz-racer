@@ -206,7 +206,7 @@ function orbitCamera(dt) {
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  rig.fitScreen();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 

@@ -217,3 +217,6 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
   #title-best { margin: 10px 0 0; font-size: 14px; }
   .results { margin-bottom: 8px; font-size: 16px; gap: 3px 16px; }
 }
+
+.rotate { margin-top: 12px; font-size: 14px; color: #ffd54a; }
+@media (orientation: landscape) { .rotate { display: none; } }
