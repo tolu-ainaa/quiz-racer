@@ -17,6 +17,10 @@ import { createScreens } from './ui/screens.js';
 import { createHud } from './ui/hud.js';
 import { createTouchMode } from './ui/touchMode.js';
 import { createTouchControls } from './ui/touchControls.js';
+import { createOnlineResult } from './ui/onlineResult.js';
+import { ONLINE, post } from './online/api.js';
+import { loadProfile } from './online/profile.js';
+import { RunSender } from './online/RunSender.js';
 import track1 from './data/tracks/track1.json';
 import questions from './data/questions.json';
 
@@ -97,9 +101,17 @@ let lastCount = 0;    // countdown number last beeped
 let lastQuestion = null;
 let bumpCooldown = 0; // seconds until another wall thud may play
 let best = loadBest();
+document.body.dataset.online = ONLINE ? 'on' : 'off';
+const sender = new RunSender({ post, profile: loadProfile(), onChange: (state) => onlineResult.show(state) });
+const onlineResult = createOnlineResult(sender);
+const sending = ONLINE && !DEBUG; // the test boost would make times meaningless
+
 const flow = new GameFlow({
   onMenu: toGrid,
-  onStart: toGrid,
+  onStart() {
+    toGrid();
+    if (sending) sender.start();
+  },
   onGo() {
     hud.flash('GO!', 800);
     sound.go();
@@ -116,6 +128,7 @@ const flow = new GameFlow({
     }
     screens.showBest(best);
     screens.showResults(race, quiz, result);
+    if (sending) sender.finish({ total: race.raceTime, laps: [...race.lapTimes], correct: quiz.correct });
   },
 });
 const screens = createScreens({

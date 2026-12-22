@@ -220,3 +220,26 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
 
 .rotate { margin-top: 12px; font-size: 14px; color: #ffd54a; }
 @media (orientation: landscape) { .rotate { display: none; } }
+
+/* Online parts. Built for phones first: big tap targets, and 16px text in boxes
+   because iPhones zoom the page in on anything smaller. */
+[hidden] { display: none !important; }
+body[data-online="off"] .online { display: none; }
+.name-form { margin-bottom: 14px; text-align: left; }
+.name-form label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700; line-height: 1.35; }
+.name-form .field { display: flex; gap: 8px; }
+.name-form input {
+  flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 2px solid #56617f; border-radius: 10px;
+  font-family: inherit; font-size: 16px; color: #fff; background: #10141f;
+  -webkit-user-select: text; user-select: text;
+}
+.name-form input:focus { outline: none; border-color: #ffd54a; }
+.name-form input::placeholder { color: #8b94ab; }
+.card .name-form button { width: auto; height: 48px; margin: 0; padding: 0 20px; }
+.card button:disabled { opacity: .6; }
+.name-form .error { min-height: 20px; margin-top: 4px; font-size: 14px; line-height: 20px; color: #ff9b9b; }
+.note { font-size: 13px; line-height: 1.4; color: #b4bccd; }
+#result-online:not(:empty) { margin-bottom: 8px; line-height: 1.4; }
+@media (max-height: 480px) {
+  .card.wide { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; width: min(720px, calc(100% - 104px)); }
+}

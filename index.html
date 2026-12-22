@@ -80,7 +80,8 @@
     </section>
 
     <section class="screen" id="screen-finished">
-      <div class="card">
+      <div class="card wide">
+        <div>
         <h2>Finished!</h2>
         <dl class="results">
           <dt>Race time</dt><dd><em id="new-total" hidden>New best!</em> <span id="result-total"></span></dd>
@@ -88,8 +89,24 @@
           <dt>Correct answers</dt><dd id="result-correct"></dd>
           <dt>Best streak</dt><dd id="result-streak"></dd>
         </dl>
+        </div>
+        <div>
+        <div class="online">
+          <p id="result-online" role="status"></p>
+          <button id="result-retry" hidden>Try again</button>
+          <form class="name-form" id="result-name" hidden>
+            <label for="result-name-input">Pick a nickname to join the global leaderboard</label>
+            <div class="field">
+              <input id="result-name-input" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="SpeedyFox" />
+              <button class="primary">Save</button>
+            </div>
+            <p class="error" role="alert"></p>
+            <p class="note">Your nickname, country and times will be public. No email or account needed.</p>
+          </form>
+        </div>
         <button class="primary" data-action="confirm">Race again <kbd>Enter</kbd></button>
         <button data-action="toMenu">Title screen <kbd>Esc</kbd></button>
+        </div>
       </div>
     </section>
     <button id="mute" data-action="toggleMute" aria-label="Sound on or off"><span id="mute-icon"></span> <span id="mute-label"></span></button>
