@@ -1,4 +1,6 @@
 export { Leaderboard } from './leaderboard.js';
+export { Lobby } from './lobby.js';
+export { RaceRoom } from './raceRoom.js';
 
 // Online server for Quiz Racer. The game itself is hosted separately, so the game's
 // address has to be on this list for browsers to allow it to talk to us.
@@ -32,8 +34,17 @@ async function readJson(request, max) {
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return reply(request, null, 204);
-    const route = `${request.method} ${new URL(request.url).pathname}`;
+    const url = new URL(request.url);
+    const route = `${request.method} ${url.pathname}`;
     if (route === 'GET /api/health') return reply(request, { ok: true });
+
+    // Live races use WebSockets, which skip the browser's usual cross-site check: do it here.
+    const room = url.pathname.match(/^\/api\/room\/([A-Z0-9]{6}|[A-Z0-9]{8})$/);
+    if (room && request.headers.get('upgrade') === 'websocket') {
+      const origin = request.headers.get('origin') ?? '';
+      if (!GAME_SITES.test(origin) && origin !== `http://${url.host}`) return reply(request, { error: 'Not allowed' }, 403);
+      return env.ROOM.getByName(room[1]).fetch(request);
+    }
 
     const board = env.LEADERBOARD.get(env.LEADERBOARD.idFromName('track1'));
     const country = request.cf?.country ?? null; // two letters, worked out by Cloudflare
@@ -44,6 +55,8 @@ export default {
       'POST /api/runs/finish': (data) => board.finishRun(data, country, address),
       'POST /api/ghost/save': (data) => board.saveGhost(data),
       'POST /api/ghost': () => board.ghost(),
+      'POST /api/match': () => env.LOBBY.getByName('world').match(address),
+      'POST /api/invite': () => env.LOBBY.getByName('world').invite(address),
       'POST /api/name': (data) => board.setName(data, address),
       'POST /api/board': (data) => board.board(data),
     };
