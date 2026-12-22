@@ -19,6 +19,7 @@ export class Input {
     this.pressedThisFrame = new Set();
     this.fingers = new Map(); // pointer id → action that finger is holding
     this.tapped = new Set();  // on-screen buttons tapped this frame
+    this.autoGas = false;     // touch players: the car accelerates by itself
 
     window.addEventListener('keydown', (e) => {
       // Leave browser shortcuts (Ctrl+R...) alone, and let a focused button handle its own keys.
@@ -55,6 +56,12 @@ export class Input {
   }
 
   held(action) {
+    if (this.autoGas) {
+      // Both sides at once means brake (and then reverse); otherwise the gas is always on.
+      const braking = this.touching('left') && this.touching('right');
+      if (action === 'brake' && braking) return true;
+      if (action === 'throttle') return !braking;
+    }
     return this.touching(action) || BINDS[action].some((c) => this.down.has(c));
   }
 
