@@ -9,6 +9,7 @@ import { RaceState } from './game/RaceState.js';
 import { QuizManager, QUIZ_TUNING } from './game/QuizManager.js';
 import { buildQuizZones } from './game/QuizZone.js';
 import { Smoke } from './game/Smoke.js';
+import { RivalCar } from './game/RivalCar.js';
 import { Sound } from './game/Sound.js';
 import { billboardSpots, buildBillboards } from './game/Billboards.js';
 import { GameFlow } from './game/GameFlow.js';
@@ -53,6 +54,7 @@ buildTrackMesh(track, scene);
 buildBillboards(track, scene);
 const quizZones = buildQuizZones(track, scene);
 const smoke = new Smoke(scene);
+const rivalCar = new RivalCar(scene);
 
 const sound = new Sound();
 const input = new Input();
