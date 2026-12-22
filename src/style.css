@@ -277,3 +277,4 @@ body[data-phase="board"] #mute { display: none; }
   .board-top { min-height: 0; overflow-y: auto; }
   .board-body { grid-area: 1 / 2 / 3 / 3; }
 }
+#result-online.rank { padding: 10px; border-radius: 10px; font-weight: 800; color: #ffd54a; background: #10141f; }
