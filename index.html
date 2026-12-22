@@ -77,9 +77,9 @@
 
     <section class="screen" id="screen-paused">
       <div class="card">
-        <h2>Paused</h2>
-        <button class="primary" data-action="confirm">Resume <kbd>Enter</kbd></button>
-        <button data-action="restart">Restart race <kbd>R</kbd></button>
+        <h2 id="pause-title">Paused</h2>
+        <button class="primary" data-action="confirm"><span id="pause-resume">Resume</span> <kbd>Enter</kbd></button>
+        <button class="not-live" data-action="restart">Restart race <kbd>R</kbd></button>
         <button data-action="toMenu">Quit to title <kbd>Q</kbd></button>
       </div>
     </section>
@@ -88,7 +88,7 @@
       <div class="card wide">
         <div>
         <h2 id="result-title">Finished!</h2>
-        <p id="result-versus"></p>
+        <p id="result-versus" role="status"></p>
         <dl class="results">
           <dt>Race time</dt><dd><em id="new-total" hidden>New best!</em> <span id="result-total"></span></dd>
           <dt>Best lap</dt><dd><em id="new-lap" hidden>New best!</em> <span id="result-lap"></span></dd>
@@ -110,7 +110,7 @@
             <p class="note">Your nickname, country and times will be public. No email or account needed.</p>
           </form>
         </div>
-        <button class="primary" data-action="confirm">Race again <kbd>Enter</kbd></button>
+        <button class="primary" id="result-again" data-action="confirm"><span id="result-again-label">Race again</span> <kbd>Enter</kbd></button>
         <button class="online" data-action="openBoard">Leaderboard</button>
         <button data-action="toMenu">Title screen <kbd>Esc</kbd></button>
         </div>
@@ -118,10 +118,42 @@
     </section>
     <section class="screen" id="screen-online">
       <div class="card">
-        <h2>Race online</h2>
+        <h2 id="online-title">Race online</h2>
+        <form class="name-form" id="online-name" data-step="name" hidden>
+          <label for="online-name-input">Pick a nickname your opponent will see</label>
+          <div class="field">
+            <input id="online-name-input" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="SpeedyFox" />
+            <button class="primary">Save</button>
+          </div>
+          <p class="error" role="alert"></p>
+          <p class="note">Your nickname, country and times will be public. No email or account needed.</p>
+        </form>
         <div data-step="choose">
+          <button class="primary" id="online-find">Find an opponent</button>
+          <button id="online-invite-new">Invite a friend</button>
           <button id="online-ghost">Race the fastest ghost</button>
-          <p class="note">A recording of the fastest saved race.</p>
+        </div>
+        <div data-step="invited" hidden>
+          <p class="step-text">A friend invited you to race.</p>
+          <button class="primary" id="online-join">Join the race</button>
+        </div>
+        <div data-step="invite" hidden>
+          <p class="step-text">Send this link to a friend. The race starts when they join.</p>
+          <input class="link" id="invite-link" readonly aria-label="Invite link" />
+          <button class="primary" id="invite-share">Share link</button>
+          <p class="waiting" role="status">Waiting for your friend…</p>
+        </div>
+        <div data-step="search" hidden>
+          <p class="waiting" role="status">Looking for an opponent…</p>
+          <div id="online-lonely" hidden>
+            <p class="step-text">Nobody's around yet. You can keep waiting or race a recording.</p>
+            <button id="online-ghost-instead">Race the fastest ghost</button>
+          </div>
+        </div>
+        <div data-step="found" hidden>
+          <p id="found-name"></p>
+          <p id="found-from"></p>
+          <p class="waiting" role="status">Get ready…</p>
         </div>
         <div data-step="busy" hidden><p id="online-busy" role="status"></p></div>
         <div data-step="problem" hidden>

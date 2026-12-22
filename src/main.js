@@ -5,7 +5,7 @@ import { Car } from './game/Car.js';
 import { CameraRig } from './game/CameraRig.js';
 import { TrackPath } from './game/Track.js';
 import { buildTrackMesh } from './game/TrackMesh.js';
-import { RaceState, formatTime } from './game/RaceState.js';
+import { RaceState } from './game/RaceState.js';
 import { QuizManager, QUIZ_TUNING } from './game/QuizManager.js';
 import { buildQuizZones } from './game/QuizZone.js';
 import { Smoke } from './game/Smoke.js';
@@ -20,10 +20,12 @@ import { createTouchMode } from './ui/touchMode.js';
 import { createTouchControls } from './ui/touchControls.js';
 import { createLeaderboard } from './ui/leaderboard.js';
 import { createOnlineResult } from './ui/onlineResult.js';
-import { ONLINE, post } from './online/api.js';
+import { ONLINE, connectRoom, post } from './online/api.js';
 import { loadProfile } from './online/profile.js';
 import { RunSender } from './online/RunSender.js';
 import { Versus } from './online/Versus.js';
+import { LiveRace } from './online/LiveRace.js';
+import { seededRandom } from './game/seededRandom.js';
 import { createOnlineScreen } from './ui/onlineScreen.js';
 import track1 from './data/tracks/track1.json';
 import questions from './data/questions.json';
@@ -97,9 +99,10 @@ function applyAnswer(result) {
 const rig = new CameraRig(camera, car);
 placeCar(track.startPose());
 
-function toGrid() {
+/** seed: a live race's, so both players get the same questions. */
+function toGrid(seed) {
   race.reset();
-  quiz.reset();
+  quiz.reset(seed === undefined ? Math.random : seededRandom(seed));
   hud.reset();
   versus.restart();
   lastCount = 0;
@@ -117,7 +120,61 @@ const onlineResult = createOnlineResult(sender);
 const leaderboard = createLeaderboard({ post, profile, saveName: (name) => sender.saveName(name) });
 const sending = ONLINE && !DEBUG; // the test boost would make times meaningless
 
-const onlineScreen = createOnlineScreen({ raceGhost, cancel: () => flow.closeOnline() });
+// Opened from a friend's invite link? Then tidy the address, so a refresh doesn't join again.
+let invitedTo = new URLSearchParams(location.search).get('race')?.toUpperCase() ?? '';
+if (!ONLINE || !/^[A-Z0-9]{6}$/.test(invitedTo)) invitedTo = null;
+if (invitedTo) history.replaceState(null, '', location.pathname);
+
+const onlineScreen = createOnlineScreen({
+  raceGhost,
+  find: () => live.find(),
+  invite: () => live.invite(),
+  joinFriend: () => live.joinFriend(invitedTo),
+  choose() {
+    invitedTo = null;
+    onlineScreen.show('choose');
+  },
+  async saveName(name) {
+    await sender.saveName(name);
+    chooseRace();
+  },
+  cancel: () => flow.closeOnline(),
+});
+
+function chooseRace() {
+  if (!profile.name) onlineScreen.show('name');
+  else onlineScreen.show(invitedTo ? 'invited' : 'choose');
+}
+
+let seed; // of the live race being started
+const live = new LiveRace({
+  connect: connectRoom,
+  post,
+  name: () => profile.name,
+  screen: onlineScreen,
+  onFound({ name }) {
+    invitedTo = null;
+    setRival({ name, live: true, samples: [gridSample()] });
+  },
+  onStarting: () => { if (sending) sender.start(); },
+  onRace(raceSeed) {
+    seed = raceSeed;
+    flow.start({ live: true });
+  },
+  onRivalSample: (sample) => versus.rival?.path.add(sample),
+  onNews: (text) => hud.flash(text, 1800),
+  onAlone() {
+    flow.live = false; // from here on it's an ordinary race
+    if (!race.finished) setRival(null);
+  },
+  onResult: (result) => screens.showVersusResult(result),
+});
+
+/** Where the rival waits until their first position arrives. */
+function gridSample() {
+  const { x, z, heading } = track.startPose();
+  return [0, x, z, heading, -8, 0, 0, 0, 0];
+}
 
 function setRival(rival) {
   if (rival) versus.setRival(rival);
@@ -126,6 +183,7 @@ function setRival(rival) {
 }
 
 async function raceGhost() {
+  live.stop();
   onlineScreen.show('busy', 'Loading the fastest race…');
   try {
     const { name, time, samples } = await post('/ghost', {});
@@ -139,19 +197,25 @@ async function raceGhost() {
 
 function showWinner() {
   const { rival } = versus;
+  if (live.racing) return; // LiveRace decides, with the server
   if (!rival) return screens.showVersusResult();
-  const won = race.raceTime < rival.total;
-  screens.showVersusResult(won ? 'You won!' : `${rival.name} won`, `${rival.name}'s ghost: ${formatTime(rival.total)}`);
+  screens.showVersusResult({ outcome: race.raceTime < rival.total ? 'won' : 'lost', name: `${rival.name}'s ghost`, time: rival.total });
 }
 
 const flow = new GameFlow({
   onBoard: () => leaderboard.open(),
-  onOnline: () => onlineScreen.show('choose'),
+  onOnline: chooseRace,
+  onRematch: () => live.again(),
   onMenu() {
+    live.stop();
+    invitedTo = null;
     setRival(null);
     toGrid();
   },
   onStart() {
+    if (flow.live) return toGrid(seed);
+    if (versus.rival?.live) setRival(null); // they left; this one's just you
+    live.stop();
     toGrid();
     if (sending) sender.start();
   },
@@ -171,8 +235,10 @@ const flow = new GameFlow({
     }
     screens.showBest(best);
     screens.showResults(race, quiz, result);
+    afterFinish = 0;
     showWinner();
-    versus.record(race.raceTime, car, race.progress(along), quiz.correct, true);
+    recordRun(true);
+    if (live.racing) live.finish({ total: race.raceTime, correct: quiz.correct });
     if (sending) sender.finish({ total: race.raceTime, laps: [...race.lapTimes], correct: quiz.correct }, versus.mine.samples);
   },
 });
@@ -197,12 +263,12 @@ function toggleMute() {
 // Phones only count the end of a tap, not the start.
 for (const type of ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click']) window.addEventListener(type, () => sound.unlock());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) flow.pause(); // switching apps or locking the phone
+  if (document.hidden) flow.pause({ auto: true }); // switching apps or locking the phone
   sound.setHidden(document.hidden);
 });
 
 // Switching to another window pauses the race.
-window.addEventListener('blur', () => flow.pause());
+window.addEventListener('blur', () => flow.pause({ auto: true }));
 
 function handleKeys() {
   if (input.pressed('mute')) toggleMute();
@@ -217,7 +283,7 @@ function handleKeys() {
     if (flow.phase === 'racing') placeCar(race.respawnPose());
     else flow.restart();
   }
-  if (DEBUG && flow.phase === 'racing' && input.pressed('boost')) car.boost(1.5);
+  if (DEBUG && !flow.live && flow.phase === 'racing' && input.pressed('boost')) car.boost(1.5);
 }
 
 // After the finish the car brakes to a stop by itself.
@@ -236,7 +302,7 @@ function simulate(dt) {
       sound.bump(Math.min(proj.impact / 12, 1));
       bumpCooldown = 0.25;
     }
-    if (flow.phase !== 'racing') continue;
+    if (!flow.driving) continue;
     race.update(STEP, proj.s);
     const result = quiz.update(proj.s, lateral, race);
     if (result) applyAnswer(result);
@@ -245,10 +311,18 @@ function simulate(dt) {
   car.mesh.root.position.copy(car.position);
 }
 
+let afterFinish = 0; // seconds since crossing the line, so the rival drives on behind the results
+
+function recordRun(force) {
+  const sample = versus.record(race.raceTime, car, race.progress(along), quiz.correct, force);
+  if (sample && flow.live) live.sendSample(sample);
+}
+
 function updateVersus(dt) {
-  if (flow.phase === 'racing') versus.record(race.raceTime, car, race.progress(along), quiz.correct);
-  if (flow.phase === 'paused') return;
-  const standing = versus.update(dt, race.raceTime, camera);
+  if (flow.driving) recordRun(false);
+  if (flow.phase === 'paused' && !flow.live) return;
+  if (race.finished) afterFinish += dt;
+  const standing = versus.update(dt, race.raceTime + (race.finished ? afterFinish : 0), camera, car.position);
   if (standing && flow.phase === 'racing') hud.showVersus(standing);
 }
 
@@ -273,6 +347,12 @@ function updateSound(dt) {
     boosting: car.isBoosting,
     drift: car.drift,
   });
+}
+
+/** The other player's race doesn't stop when this phone does, so neither does the clock. */
+function keepUp() {
+  const behind = live.link.raceClock - race.raceTime;
+  if (behind > 0.1) race.skip(behind);
 }
 
 // Slow circle around the car behind the title screen.
@@ -300,11 +380,14 @@ function frame(now) {
 
   input.autoGas = touchMode.active;
   handleKeys();
+  live.update();
   if (flow.phase === 'menu' || flow.phase === 'online' || flow.boardFrom === 'menu') {
     orbitCamera(dt);
-  } else if (flow.phase !== 'paused') {
-    if (flow.phase === 'countdown') flow.tick(dt);
-    else simulate(dt);
+  } else if (flow.phase !== 'paused' || flow.live) {
+    if (flow.phase !== 'countdown') simulate(dt);
+    else if (flow.live) flow.countTo(-live.link.raceClock);
+    else flow.tick(dt);
+    if (flow.live && flow.driving) keepUp();
     rig.update(dt);
     smoke.update(dt, car);
   }
@@ -324,6 +407,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+if (invitedTo) flow.openOnline();
 
 // Handy for tweaking from the browser console: window.game.car.t.grip = 10
-window.game = { versus, car, rig, scene, track, race, quiz, flow, sound, input, touchMode };
+window.game = { live, versus, car, rig, scene, track, race, quiz, flow, sound, input, touchMode };
