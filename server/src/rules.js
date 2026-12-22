@@ -2,9 +2,9 @@
 // a determined cheat, but it rejects impossible and faked-in-a-hurry results.
 const LAPS = 3;
 const QUESTIONS = 9;
-// Flat out on a permanent boost, a lap takes about 16 s and a race about 49 s.
-const MIN_LAP = 17;
-const MIN_RACE = 52;
+// A perfect simulated race takes about 48 s, with 15 s laps. Cutting every corner saves a little more.
+const MIN_LAP = 13.5;
+const MIN_RACE = 44;
 const MAX_RACE = 30 * 60;
 
 const isTime = (v, min) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= MAX_RACE;

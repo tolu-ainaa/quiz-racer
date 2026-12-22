@@ -131,6 +131,7 @@ export class TrackPath {
       }
       proj.lateral = sign * limit;
       proj.hitWall = true;
+      car.hitWall();
     }
     return proj;
   }

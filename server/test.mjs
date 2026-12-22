@@ -30,6 +30,7 @@ console.log('\nRules');
 {
   const good = { total: 70.05, laps: [24, 23.05, 23], correct: 7 };
   check('a normal race is accepted', problemWithRun(good) === null);
+  check('a near-perfect race is accepted', problemWithRun({ total: 48.4, laps: [18.2, 15.1, 15.1], correct: 9 }) === null);
   const bad = [
     { ...good, total: 40, laps: [13, 13, 14] }, { ...good, total: 60 }, { ...good, laps: [35, 35.05] },
     { ...good, total: '70' }, { ...good, total: NaN }, { ...good, laps: null }, { ...good, correct: 10 }, { ...good, correct: 1.5 }, {},

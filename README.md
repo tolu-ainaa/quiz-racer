@@ -1,6 +1,6 @@
 # 🏁 Quiz Racer
 
-A low-poly RC racing game that quizzes you at full speed. When a question pops up, you have about two seconds to steer into the **YES** lane or the **NO** lane. Get it right and you get a speed boost. Get it wrong and your car sputters.
+A low-poly RC racing game that quizzes you at full speed. When a question pops up, you have about three seconds to steer into the **YES** lane or the **NO** lane. Get it right and you get a speed boost. Get it wrong and your car sputters.
 
 Three laps, nine questions, one best time to beat. It runs in your browser and is built with [Three.js](https://threejs.org/).
 
@@ -60,6 +60,12 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 | ↺ | Back to the last checkpoint |
 | ❚❚ | Pause |
 | 🔊 | Sound on / off |
+
+## How speed works
+
+- Your top speed starts at **108 km/h**. Stay off the walls and it builds up to **156 km/h** in about 15 seconds.
+- Touch a wall and it drops back to 108, then starts building again.
+- A right answer boosts you to **170 km/h**.
 
 ## How the questions work
 
