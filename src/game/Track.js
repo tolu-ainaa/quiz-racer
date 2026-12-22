@@ -9,6 +9,7 @@ const SAMPLE_STEP = 1; // metres between centreline samples
 export class TrackPath {
   constructor(def) {
     this.def = def;
+    this.id = def.id;
     this.name = def.name;
     this.laps = def.laps ?? 3;
     this.halfWidth = def.roadHalfWidth ?? 7;

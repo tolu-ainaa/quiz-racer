@@ -1,17 +1,14 @@
 import * as THREE from 'three';
 import { Input } from './game/Input.js';
-import { buildWorld } from './game/World.js';
 import { Car } from './game/Car.js';
 import { CameraRig } from './game/CameraRig.js';
-import { TrackPath } from './game/Track.js';
-import { buildTrackMesh } from './game/TrackMesh.js';
+import { TRACKS } from './game/tracks.js';
+import { Stage } from './game/Stage.js';
 import { RaceState } from './game/RaceState.js';
 import { QuizManager, QUIZ_TUNING } from './game/QuizManager.js';
-import { buildQuizZones } from './game/QuizZone.js';
 import { Smoke } from './game/Smoke.js';
 import { RivalCar } from './game/RivalCar.js';
 import { Sound } from './game/Sound.js';
-import { billboardSpots, buildBillboards } from './game/Billboards.js';
 import { GameFlow } from './game/GameFlow.js';
 import { loadBest, mergeBest, saveBest } from './game/BestTimes.js';
 import { createScreens } from './ui/screens.js';
@@ -28,7 +25,6 @@ import { LiveRace } from './online/LiveRace.js';
 import { SeenQuestions } from './game/SeenQuestions.js';
 import { seededRandom } from './game/seededRandom.js';
 import { createOnlineScreen } from './ui/onlineScreen.js';
-import track1 from './data/tracks/track1.json';
 import questions from './data/questions.json';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
@@ -46,18 +42,9 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 600);
 
-const track = new TrackPath(track1);
-const xs = track.samples.map((p) => p.x), zs = track.samples.map((p) => p.z);
-const billboards = billboardSpots(track);
-const { sun } = buildWorld(scene, {
-  shadowSize: MOBILE ? 1024 : 2048,
-  center: { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 },
-  isClear: (x, z) => Math.abs(track.project(x, z).lateral) > track.wallOffset + 6
-    && billboards.every((b) => Math.hypot(b.x - x, b.z - z) > 14),
-});
-buildTrackMesh(track, scene);
-buildBillboards(track, scene);
-const quizZones = buildQuizZones(track, scene);
+let track = TRACKS[0];
+const stage = new Stage(scene, { shadowSize: MOBILE ? 1024 : 2048 });
+stage.load(track);
 const smoke = new Smoke(scene);
 const rivalCar = new RivalCar(scene);
 
@@ -110,6 +97,14 @@ function toGrid(seed) {
   versus.restart();
   lastCount = 0;
   placeCar(track.startPose());
+}
+
+/** Swap to another track and put the car on its grid. */
+function useTrack(next) {
+  if (next === track) return;
+  track = race.track = quiz.track = next;
+  stage.load(track);
+  toGrid();
 }
 
 let lastCount = 0;    // countdown number last beeped
@@ -398,11 +393,7 @@ function frame(now) {
     smoke.update(dt, car);
   }
   updateVersus(dt);
-  quizZones.update(quiz.active);
-
-  // Shadow camera follows the car.
-  sun.position.set(car.position.x + 40, 80, car.position.z + 25);
-  sun.target.position.copy(car.position);
+  stage.update(car, quiz.active);
 
   updateSound(dt);
   hud.update(car, race, quiz, lateral);
@@ -416,4 +407,4 @@ requestAnimationFrame(frame);
 if (invitedTo) flow.openOnline();
 
 // Handy for tweaking from the browser console: window.game.car.t.grip = 10
-window.game = { live, versus, car, rig, scene, track, race, quiz, flow, sound, input, touchMode };
+window.game = { live, versus, car, rig, scene, stage, race, useTrack, TRACKS, renderer, quiz, flow, sound, input, touchMode };

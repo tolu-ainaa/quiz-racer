@@ -1,13 +1,12 @@
 import * as THREE from 'three';
+import { SCENERY } from './Scenery.js';
 
-// Scenery: sky, lights, ground and trees. The track itself is built by TrackMesh.js.
-// isClear(x, z) says whether a tree may go there; center is the middle of the track.
-export function buildWorld(scene, { isClear = () => true, center = { x: 0, z: 0 }, shadowSize = 2048 } = {}) {
-  scene.background = new THREE.Color('#8fd3ff');
-  scene.fog = new THREE.Fog('#8fd3ff', 120, 380);
-
+// Lights, ground and scenery. The track itself is built by TrackMesh.js.
+// theme: from the track file. isClear(x, z) says whether something may stand there;
+// center is the middle of the track.
+export function buildWorld(scene, { theme, isClear = () => true, center = { x: 0, z: 0 }, shadowSize = 2048 }) {
   // Lighting: soft sky fill plus one sun that casts shadows around the player.
-  scene.add(new THREE.HemisphereLight('#dff4ff', '#5c8a3a', 1.1));
+  scene.add(new THREE.HemisphereLight('#dff4ff', theme.bounce, 1.1));
   const sun = new THREE.DirectionalLight('#fff6e0', 2.2);
   sun.position.set(40, 80, 25);
   sun.castShadow = true;
@@ -20,54 +19,49 @@ export function buildWorld(scene, { isClear = () => true, center = { x: 0, z: 0 
   // Ground with a checker texture so speed is readable.
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1000, 1000),
-    new THREE.MeshLambertMaterial({ map: checkerTexture('#7cc35a', '#72b852', 4) }),
+    new THREE.MeshLambertMaterial({ map: checkerTexture(...theme.ground, 4) }),
   );
   ground.material.map.repeat.set(125, 125);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // Low-poly scenery: trees scattered around the track, kept off the road.
-  const trunkGeo = new THREE.CylinderGeometry(0.4, 0.5, 2.5, 6);
-  const leafGeo = new THREE.IcosahedronGeometry(2.2, 0);
-  const trunkMat = new THREE.MeshLambertMaterial({ color: '#7a5130' });
-  const leafMat = new THREE.MeshLambertMaterial({ color: '#3f9a43', flatShading: true });
+  // Low-poly scenery scattered around the track, kept off the road.
   const rand = mulberry32(7);
-  // Instanced: every tree is drawn in two calls (trunks, leaves) instead of two calls each.
-  const MAX_TREES = 260;
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, MAX_TREES);
-  const leaves = new THREE.InstancedMesh(leafGeo, leafMat, MAX_TREES);
-  const tree = new THREE.Object3D();
+  for (const [kind, count] of theme.scenery) scatter(scene, SCENERY[kind](), { count, rand, isClear, center });
+
+  return { sun };
+}
+
+/** Instanced: a whole forest is drawn in one call per part (trunks, leaves), not one per tree. */
+function scatter(scene, parts, { count, rand, isClear, center }) {
+  const meshes = parts.map(({ geo, mat }) => new THREE.InstancedMesh(geo, mat, count));
+  const item = new THREE.Object3D();
   const part = new THREE.Object3D();
   const matrix = new THREE.Matrix4();
-  const place = (mesh, i) => {
-    part.updateMatrix();
-    mesh.setMatrixAt(i, matrix.multiplyMatrices(tree.matrix, part.matrix));
-  };
   let placed = 0;
-  for (let tries = 0; placed < MAX_TREES && tries < 3000; tries++) {
+  for (let tries = 0; placed < count && tries < 3000; tries++) {
     const x = center.x + (rand() - 0.5) * 480;
     const z = center.z + (rand() - 0.5) * 480;
     if (!isClear(x, z)) continue;
     const turn = [rand(), rand(), rand()];
-    tree.position.set(x, 0, z);
-    tree.scale.setScalar(0.8 + rand() * 0.8);
-    tree.updateMatrix();
-    part.position.set(0, 1.25, 0);
-    part.rotation.set(0, 0, 0);
-    place(trunks, placed);
-    part.position.set(0, 3.6, 0);
-    part.rotation.set(...turn);
-    place(leaves, placed);
+    item.position.set(x, 0, z);
+    item.scale.setScalar(0.8 + rand() * 0.8);
+    item.updateMatrix();
+    parts.forEach(({ y, turns }, i) => {
+      part.position.set(0, y, 0);
+      if (turns === 'any') part.rotation.set(...turn);
+      else part.rotation.set(0, turns === 'round' ? turn[1] * Math.PI * 2 : 0, 0);
+      part.updateMatrix();
+      meshes[i].setMatrixAt(placed, matrix.multiplyMatrices(item.matrix, part.matrix));
+    });
     placed++;
   }
-  for (const mesh of [trunks, leaves]) {
+  for (const mesh of meshes) {
     mesh.count = placed;
     mesh.castShadow = true;
     scene.add(mesh);
   }
-
-  return { sun };
 }
 
 function checkerTexture(a, b, cells) {
