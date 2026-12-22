@@ -226,7 +226,7 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
   body[data-input="touch"] #quiz-banner { top: calc(148px + var(--safe-t)); width: calc(100vw - 24px); max-width: 460px; min-width: 0; }
   body[data-input="touch"] #message { top: 44%; }
   /* Below the question, so neither hides the other. */
-  body[data-input="touch"] #mini-map { top: calc(284px + var(--safe-t)); width: 76px; height: 76px; }
+  body[data-input="touch"] #mini-map { top: calc(300px + var(--safe-t)); width: 76px; height: 76px; }
 }
 /* With the browser's bars showing there's no room between the speed and DRIFT, so it sits beside DRIFT. */
 @media (orientation: landscape) and (max-height: 365px) {
