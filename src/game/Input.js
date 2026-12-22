@@ -11,6 +11,7 @@ const BINDS = {
   pause: ['Escape', 'KeyP'],
   quit: ['KeyQ'],
   mute: ['KeyM'],
+  music: ['KeyN'],
 };
 
 export class Input {

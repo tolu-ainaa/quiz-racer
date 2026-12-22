@@ -11,6 +11,7 @@ import { TRACKS, trackById } from '../src/game/tracks.js';
 import { TRACKS as LIMITS, problemWithRun } from '../server/src/rules.js';
 import { trackMap } from '../src/game/trackMap.js';
 import { Sound, engineTone } from '../src/game/Sound.js';
+import { LOOP, arrange } from '../src/game/Music.js';
 import { billboardSpots } from '../src/game/Billboards.js';
 import { Input } from '../src/game/Input.js';
 import { fovFor } from '../src/game/CameraRig.js';
@@ -376,6 +377,13 @@ console.log('\nSound, drift and scenery');
   sound.correct(true); sound.wrong(); sound.bump(1); // before the first key press: must do nothing, not crash
   sound.update({ running: true, speed: 1, throttle: true, boosting: false, drift: 1 });
   check('mute is remembered, and sounds before the first key press are ignored', new Sound(storage).muted && !sound.ctx);
+  const before = new Sound(storage).musicOn;
+  sound.toggleMusic();
+  sound.setMusicLevel(0.5);
+  check('music starts on, and switching it off is remembered separately', before && !new Sound(storage).musicOn && new Sound(storage).muted);
+  const tune = arrange();
+  const inKey = tune.filter((e) => e.midi).every((e) => [0, 2, 4, 5, 7, 9, 11].includes(e.midi % 12)); // C major, like the answer chimes
+  check('the music stays in key with the chimes and inside its loop', inKey && tune.every((e) => e.t >= 0 && e.t < LOOP), `${tune.length} notes, ${LOOP.toFixed(0)} s loop`);
 }
 {
   const car = newCar();

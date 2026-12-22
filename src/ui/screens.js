@@ -26,6 +26,11 @@ export function createScreens(actions) {
         countdown.classList.add('pop');
       }
     },
+    showMusic(on) {
+      el('music').setAttribute('aria-pressed', String(on));
+      el('music-label').textContent = on ? 'Music on (N)' : 'Music off (N)';
+      el('music').blur();
+    },
     showMuted(muted) {
       el('mute-icon').textContent = muted ? '🔇' : '🔊';
       el('mute-label').textContent = muted ? 'Sound off (M)' : 'Sound on (M)';

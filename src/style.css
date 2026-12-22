@@ -5,7 +5,7 @@ body { font-family: system-ui, "Segoe UI", sans-serif; color: #fff; user-select:
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
 
-/* Sits high enough to clear the "Powered by Netlify" badge on the live site. */
+/* Clear of the bottom edge. */
 #speedo {
   position: absolute; right: 28px; bottom: 68px;
   font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums;
@@ -144,7 +144,7 @@ body[data-input="touch"][data-phase="racing"] #touch { display: block; }
 #steer .right.on { background: linear-gradient(270deg, rgba(255,255,255,.22), transparent 60%); }
 
 /* One in each corner, so the thumb that isn't steering can always reach one.
-   Raised to clear the "Powered by Netlify" badge. */
+   Raised to where thumbs rest. */
 .drift {
   position: absolute; bottom: calc(64px + var(--safe-b)); width: 84px; height: 84px; border: 3px solid rgba(255,255,255,.6); border-radius: 50%;
   font-family: inherit; font-size: 15px; font-weight: 800; color: #fff; background: rgba(20,24,34,.45);
@@ -374,4 +374,26 @@ body[data-live="on"] .not-live { display: none; }
   .track svg { width: 84px; height: 84px; }
   .track .about { gap: 2px; font-size: 13px; }
   .track b { font-size: 16px; }
+}
+
+/* Music switch: under the sound button. While driving on a phone it makes way for the race. */
+#music {
+  position: fixed; right: 24px; top: 60px; z-index: 1; padding: 8px 12px; border: 0; border-radius: 8px;
+  font-family: inherit; font-size: 13px; color: #fff; background: rgba(20,24,34,.75); cursor: pointer;
+}
+#music:hover { background: rgba(20,24,34,.95); }
+#music:focus-visible { outline: 3px solid #fff; }
+#music[aria-pressed="false"] #music-icon { opacity: .45; text-decoration: line-through; }
+body[data-phase="board"] #music { display: none; }
+body[data-input="touch"] #music {
+  right: calc(12px + var(--safe-r)); top: calc(64px + var(--safe-t)); width: 44px; height: 44px; padding: 0;
+  border-radius: 10px; font-size: 18px; line-height: 1; background: rgba(20,24,34,.6);
+}
+body[data-input="touch"] #music-label,
+body[data-input="touch"][data-phase="countdown"] #music, body[data-input="touch"][data-phase="racing"] #music { display: none; }
+body[data-input="touch"] #music[aria-pressed="false"]::after {
+  content: ""; position: absolute; left: 8px; right: 8px; top: 21px; height: 3px; border-radius: 2px; background: #ff6b5e; transform: rotate(-45deg);
+}
+@media (orientation: portrait) {
+  body[data-input="touch"] #music { right: calc(64px + var(--safe-r)); top: calc(12px + var(--safe-t)); }
 }

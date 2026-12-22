@@ -273,8 +273,15 @@ const screens = createScreens({
   closeBoard: () => flow.closeBoard(),
   closeTracks: () => flow.closeTracks(),
   toggleMute,
+  toggleMusic,
 });
 screens.showMuted(sound.muted);
+screens.showMusic(sound.musicOn);
+
+function toggleMusic() {
+  sound.toggleMusic();
+  screens.showMusic(sound.musicOn);
+}
 
 function toggleMute() {
   sound.toggleMute();
@@ -294,6 +301,7 @@ window.addEventListener('blur', () => flow.pause({ auto: true }));
 
 function handleKeys() {
   if (input.pressed('mute')) toggleMute();
+  if (input.pressed('music')) toggleMusic();
   if (input.pressed('confirm')) flow.confirm();
   else if (input.pressed('pause')) {
     if (flow.phase === 'finished') flow.toMenu();
@@ -366,6 +374,8 @@ function updateSound(dt) {
 
   const speed = car.speed / car.t.maxSpeed;
   const racing = flow.phase === 'racing';
+  // Steps back for the engine, and further back while there's a question to read.
+  sound.setMusicLevel(flow.phase === 'paused' ? 0.45 : question ? 0.55 : racing ? 0.8 : 1);
   sound.update({
     running: racing || flow.phase === 'countdown' || (flow.phase === 'finished' && speed > 0.02),
     speed,

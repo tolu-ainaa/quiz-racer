@@ -1,8 +1,12 @@
+import { recordMusic } from './Music.js';
+
 // All sound is generated with the Web Audio API; there are no audio files.
 // Browsers only allow sound after a key press or click, so nothing exists until unlock().
 
 const KEY = 'quizracer.muted';
 const VOLUME = 0.7;
+const MUSIC_KEY = 'quizracer.music';
+const MUSIC_VOLUME = 0.8;
 
 /** Engine note for the car's current state. speed is 0..1 of top speed (above 1 while boosting). */
 export function engineTone(speed, throttle, boosting) {
@@ -19,7 +23,12 @@ export class Sound {
     this.storage = storage;
     this.ctx = null;
     this.muted = false;
-    try { this.muted = storage?.getItem(KEY) === '1'; } catch { /* storage blocked: start with sound on */ }
+    this.musicOn = true;
+    this.musicLevel = 1;
+    try {
+      this.muted = storage?.getItem(KEY) === '1';
+      this.musicOn = storage?.getItem(MUSIC_KEY) !== '0';
+    } catch { /* storage blocked: start with sound on */ }
   }
 
   /** Call from a key press or click. Safe to call repeatedly. */
@@ -43,6 +52,41 @@ export class Sound {
     this.muted = !this.muted;
     try { this.storage?.setItem(KEY, this.muted ? '1' : '0'); } catch { /* storage blocked: lasts until reload */ }
     if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : VOLUME, this.ctx.currentTime, 0.015);
+  }
+
+  toggleMusic() {
+    this.musicOn = !this.musicOn;
+    try { this.storage?.setItem(MUSIC_KEY, this.musicOn ? '1' : '0'); } catch { /* storage blocked: lasts until reload */ }
+    this.startMusic();
+    this.fadeMusic(0.15);
+  }
+
+  /** Records the tune the first time it's wanted, then loops it from then on. */
+  async startMusic() {
+    if (!this.ctx || !this.musicOn || this.musicGain) return;
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.value = 0;
+    this.musicGain.connect(this.master);
+    try {
+      const player = this.ctx.createBufferSource();
+      player.buffer = await recordMusic();
+      player.loop = true;
+      player.connect(this.musicGain);
+      player.start();
+      this.fadeMusic(0.8);
+    } catch { /* a browser that can't record: the game just has no music */ }
+  }
+
+  /** seconds: roughly how long the change takes. */
+  fadeMusic(seconds) {
+    this.musicGain?.gain.setTargetAtTime(this.musicOn ? this.musicLevel * MUSIC_VOLUME : 0, this.ctx.currentTime, seconds);
+  }
+
+  /** How loud the music should be right now, 0 to 1. Fine to call every frame. */
+  setMusicLevel(level) {
+    if (level === this.musicLevel) return;
+    this.musicLevel = level;
+    this.fadeMusic(0.25);
   }
 
   /** Build the always-running parts: master volume, engine and tire screech. */
@@ -88,6 +132,7 @@ export class Sound {
     skid.loop = true;
     skid.connect(band).connect(this.skidGain).connect(this.master);
     skid.start();
+    this.startMusic();
   }
 
   /** Every frame. running = false fades the car out (title and pause screens). */

@@ -46,6 +46,7 @@ The game is already running, maybe in another terminal. Just open http://localho
 | Enter | Start, resume or race again |
 | Esc / P | Pause (the game also pauses if you switch windows) |
 | M | Sound on / off |
+| N | Music on / off |
 | R / Q while paused | Restart the race / quit to the title |
 
 ### On a phone or tablet
@@ -60,6 +61,7 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 | ↺ | Back to the last checkpoint |
 | ❚❚ | Pause |
 | 🔊 | Sound on / off |
+| 🎵 (in the menus) | Music on / off |
 
 ## Tracks
 
@@ -112,6 +114,7 @@ There's no account or email. Your nickname, country and best times are public. T
 | Car handling | `CAR_TUNING` in `src/game/Car.js` |
 | Boost, slowdown and question timing | `QUIZ_TUNING` in `src/game/QuizManager.js` |
 | Sounds | `src/game/Sound.js` (all generated in code, no audio files) |
+| Background music | `src/game/Music.js` (chords, melody and speed are lists at the top) |
 
 The page reloads by itself when you save a file. Open http://localhost:5173/?debug for a test boost on **Shift**; best times aren't saved in that mode.
 
