@@ -41,6 +41,7 @@ export default {
     const actions = {
       'POST /api/runs/start': (data) => board.startRun(data, address),
       'POST /api/runs/finish': (data) => board.finishRun(data, country, address),
+      'POST /api/name': (data) => board.setName(data, address),
       'POST /api/board': (data) => board.board(data),
     };
     const action = actions[route];

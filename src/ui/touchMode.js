@@ -9,6 +9,9 @@ export function createTouchMode() {
   };
   set(mode.active);
   window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') set(true); }, true);
-  window.addEventListener('keydown', () => set(false), true);
+  window.addEventListener('keydown', (e) => {
+    // A phone's on-screen keyboard also sends key presses.
+    if (!(e.target instanceof HTMLInputElement)) set(false);
+  }, true);
   return mode;
 }

@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { checkName } from './names.js';
 import { RateLimit, isPlayerId, problemWithRun } from './rules.js';
 import { KINDS, Store, dayOf } from './store.js';
 
@@ -20,10 +21,22 @@ export class Leaderboard extends DurableObject {
     return { ticket };
   }
 
-  finishRun({ ticket: id, player, name, total, laps, correct }, country, address) {
+  /** Check a nickname, and rename the player if they're already on the board. */
+  setName({ player, name: raw }, address) {
+    if (!isPlayerId(player)) return { error: 'Bad request', status: 400 };
+    if (!this.limit.allow(address, Date.now())) return { error: 'Too many tries. Wait a few minutes.', status: 429 };
+    const { name, error } = checkName(raw);
+    if (error) return { error, status: 422 };
+    this.store.rename(player, name);
+    return { name };
+  }
+
+  finishRun({ ticket: id, player, name: raw, total, laps, correct }, country, address) {
     const now = Date.now();
     if (!isPlayerId(player) || typeof id !== 'string') return { error: 'Bad request', status: 400 };
     if (!this.limit.allow(address, now)) return { error: 'Too many races from here. Try again in a few minutes.', status: 429 };
+    const { name, error } = checkName(raw);
+    if (error) return { error, status: 422 };
     const problem = problemWithRun({ total, laps, correct });
     if (problem) return { error: problem, status: 422 };
     const ticket = this.store.ticket(id, player, now);

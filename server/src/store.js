@@ -51,6 +51,10 @@ export class Store {
     );
   }
 
+  rename(id, name) {
+    this.rows(`UPDATE players SET name = ? WHERE id = ?`, name, id);
+  }
+
   /** Keep the run wherever it beats the player's own best. */
   saveRun(player, { total, lap }, now) {
     for (const [kind, time] of [['race', total], ['lap', lap]]) {
