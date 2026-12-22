@@ -12,10 +12,13 @@
       <div id="race-panel">
         <div id="lap">LAP 1/3</div>
         <div class="row"><span>Time</span><b id="race-time">0:00.000</b></div>
-        <div class="row"><span>Lap</span><b id="lap-time">0:00.000</b></div>
-        <div class="row"><span>Best lap</span><b id="best-lap">--:--.---</b></div>
+        <div class="row solo"><span>Lap</span><b id="lap-time">0:00.000</b></div>
+        <div class="row solo"><span>Best lap</span><b id="best-lap">--:--.---</b></div>
         <div class="row"><span>Correct</span><b id="quiz-score">0/0</b></div>
-        <div class="row"><span>Streak</span><b id="streak">0</b></div>
+        <div class="row solo"><span>Streak</span><b id="streak">0</b></div>
+        <div class="row versus"><span id="rival-name"></span><b id="rival-correct"></b></div>
+        <div class="row versus"><span>Place</span><b id="place"></b></div>
+        <div class="row versus"><span>Gap</span><b id="gap"></b></div>
       </div>
       <div id="quiz-banner">
         <div id="quiz-question"></div>
@@ -44,6 +47,7 @@
         <h1>Quiz Racer</h1>
         <p class="lead">3 laps, 9 questions. Right answers boost you. Stay off the walls to build speed.</p>
         <button class="primary" data-action="confirm">Start race <kbd>Enter</kbd></button>
+        <button class="online" data-action="openOnline">Race online</button>
         <button class="online" data-action="openBoard">Leaderboard</button>
         <p id="title-best"></p>
         </div>
@@ -73,9 +77,9 @@
 
     <section class="screen" id="screen-paused">
       <div class="card">
-        <h2>Paused</h2>
-        <button class="primary" data-action="confirm">Resume <kbd>Enter</kbd></button>
-        <button data-action="restart">Restart race <kbd>R</kbd></button>
+        <h2 id="pause-title">Paused</h2>
+        <button class="primary" data-action="confirm"><span id="pause-resume">Resume</span> <kbd>Enter</kbd></button>
+        <button class="not-live" data-action="restart">Restart race <kbd>R</kbd></button>
         <button data-action="toMenu">Quit to title <kbd>Q</kbd></button>
       </div>
     </section>
@@ -83,7 +87,8 @@
     <section class="screen" id="screen-finished">
       <div class="card wide">
         <div>
-        <h2>Finished!</h2>
+        <h2 id="result-title">Finished!</h2>
+        <p id="result-versus" role="status"></p>
         <dl class="results">
           <dt>Race time</dt><dd><em id="new-total" hidden>New best!</em> <span id="result-total"></span></dd>
           <dt>Best lap</dt><dd><em id="new-lap" hidden>New best!</em> <span id="result-lap"></span></dd>
@@ -105,12 +110,60 @@
             <p class="note">Your nickname, country and times will be public. No email or account needed.</p>
           </form>
         </div>
-        <button class="primary" data-action="confirm">Race again <kbd>Enter</kbd></button>
+        <button class="primary" id="result-again" data-action="confirm"><span id="result-again-label">Race again</span> <kbd>Enter</kbd></button>
         <button class="online" data-action="openBoard">Leaderboard</button>
         <button data-action="toMenu">Title screen <kbd>Esc</kbd></button>
         </div>
       </div>
     </section>
+    <section class="screen" id="screen-online">
+      <div class="card">
+        <h2 id="online-title">Race online</h2>
+        <form class="name-form" id="online-name" data-step="name" hidden>
+          <label for="online-name-input">Pick a nickname your opponent will see</label>
+          <div class="field">
+            <input id="online-name-input" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="SpeedyFox" />
+            <button class="primary">Save</button>
+          </div>
+          <p class="error" role="alert"></p>
+          <p class="note">Your nickname, country and times will be public. No email or account needed.</p>
+        </form>
+        <div data-step="choose">
+          <button class="primary" id="online-find">Find an opponent</button>
+          <button id="online-invite-new">Invite a friend</button>
+          <button id="online-ghost">Race the fastest ghost</button>
+        </div>
+        <div data-step="invited" hidden>
+          <p class="step-text">A friend invited you to race.</p>
+          <button class="primary" id="online-join">Join the race</button>
+        </div>
+        <div data-step="invite" hidden>
+          <p class="step-text">Send this link to a friend. The race starts when they join.</p>
+          <input class="link" id="invite-link" readonly aria-label="Invite link" />
+          <button class="primary" id="invite-share">Share link</button>
+          <p class="waiting" role="status">Waiting for your friend…</p>
+        </div>
+        <div data-step="search" hidden>
+          <p class="waiting" role="status">Looking for an opponent…</p>
+          <div id="online-lonely" hidden>
+            <p class="step-text">Nobody's around yet. You can keep waiting or race a recording.</p>
+            <button id="online-ghost-instead">Race the fastest ghost</button>
+          </div>
+        </div>
+        <div data-step="found" hidden>
+          <p id="found-name"></p>
+          <p id="found-from"></p>
+          <p class="waiting" role="status">Get ready…</p>
+        </div>
+        <div data-step="busy" hidden><p id="online-busy" role="status"></p></div>
+        <div data-step="problem" hidden>
+          <p id="online-problem" role="alert"></p>
+          <button id="online-again">Choose again</button>
+        </div>
+        <button id="online-cancel">Back <kbd>Esc</kbd></button>
+      </div>
+    </section>
+
     <section class="screen" id="screen-board">
       <div class="card board">
         <div class="board-top">

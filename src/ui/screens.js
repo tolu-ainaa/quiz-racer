@@ -11,6 +11,12 @@ export function createScreens(actions) {
   return {
     update(flow) {
       if (document.body.dataset.phase !== flow.phase) document.body.dataset.phase = flow.phase;
+      const live = flow.live ? 'on' : 'off';
+      if (document.body.dataset.live !== live) {
+        document.body.dataset.live = live;
+        el('pause-title').textContent = flow.live ? 'The race is still going!' : 'Paused';
+        el('pause-resume').textContent = flow.live ? 'Back to the race' : 'Resume';
+      }
       const text = flow.phase === 'countdown' ? String(Math.ceil(flow.countdown)) : '';
       if (countdown.textContent !== text) {
         countdown.textContent = text;
@@ -29,6 +35,16 @@ export function createScreens(actions) {
       el('title-best').textContent = best.total === null
         ? 'No best time yet'
         : `Best race ${formatTime(best.total)} · Best lap ${formatTime(best.lap)}`;
+    },
+    /**
+     * Who won, above the results. Without a rival it's just "Finished!".
+     * button: what the main button says, or null while there's nothing to press.
+     */
+    showVersusResult({ outcome = null, name, time = null, note = '', button = 'Race again' } = {}) {
+      el('result-title').textContent = { won: 'You won!', lost: `${name} won`, draw: "It's a draw!" }[outcome] ?? 'Finished!';
+      el('result-versus').textContent = [time === null ? '' : `${name}: ${formatTime(time)}`, note].filter(Boolean).join(' · ');
+      el('result-again').hidden = button === null;
+      el('result-again-label').textContent = button ?? '';
     },
     showResults(race, quiz, { newTotal, newLap }) {
       el('result-total').textContent = formatTime(race.raceTime);

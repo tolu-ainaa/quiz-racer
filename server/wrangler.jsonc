@@ -4,6 +4,9 @@
   "name": "quiz-racer",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  "durable_objects": { "bindings": [{ "name": "LEADERBOARD", "class_name": "Leaderboard" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Leaderboard"] }]
+  "durable_objects": { "bindings": [{ "name": "LEADERBOARD", "class_name": "Leaderboard" }, { "name": "ROOM", "class_name": "RaceRoom" }, { "name": "LOBBY", "class_name": "Lobby" }] },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Leaderboard"] },
+    { "tag": "v2", "new_sqlite_classes": ["RaceRoom", "Lobby"] }
+  ]
 }

@@ -21,8 +21,9 @@ export class QuizManager {
     this.reset();
   }
 
-  /** Start of a race: new shuffled questions, score back to zero. */
-  reset() {
+  /** Start of a race: new shuffled questions, score back to zero. Same rng seed = same questions. */
+  reset(rng = this.rng) {
+    this.rng = rng;
     this.total = this.track.zones.length * this.track.laps;
     this.deck = this.buildDeck(this.total);
     this.active = null;        // { zone, question, inZone, remaining (1 → 0) }

@@ -4,6 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { Store, dayOf } from './src/store.js';
 import { RateLimit, isPlayerId, problemWithRun } from './src/rules.js';
 import { checkName } from './src/names.js';
+import { Room } from './src/Room.js';
+import { pickRoom } from './src/lobby-rules.js';
+import { isRecording } from './src/rules.js';
+import { LiveRace } from '../src/online/LiveRace.js';
 import { RunSender } from '../src/online/RunSender.js';
 import { loadProfile } from '../src/online/profile.js';
 import { rankText } from '../src/ui/onlineResult.js';
@@ -150,6 +154,154 @@ console.log('\nSending results');
   await pending;
   check('a late reply does not show up in the next race', slow.sender.state.name === 'idle');
   check('rank text', rankText({ all: { rank: 27, of: 1300 }, today: { rank: 2, of: 9 } }) === 'World rank 27 of 1,300 · Today 2 of 9');
+}
+
+console.log('\nRecorded runs');
+{
+  const store = newStore();
+  const samples = (total) => Array.from({ length: Math.floor(total * 10) }, (_, i) => [i / 10 + 0.01, 1, 2, 3, i, 0, 0, 30, 0]);
+  check('real recordings are accepted, junk is refused', isRecording(samples(50), 50)
+    && ![null, [], samples(20), [[1, 2]], samples(50).reverse(), samples(50).map((s) => [...s.slice(0, 8), 'x'])].some((s) => isRecording(s, 50)));
+  store.savePlayer(id('a'), 'Ana', 'BR');
+  const first = store.beatsGhost(60);
+  store.saveGhost(id('a'), 60, samples(5));
+  check('only a faster run replaces the ghost', first && !store.beatsGhost(60) && store.beatsGhost(59.9) && store.ghost().name === 'Ana' && store.ghost().samples.length === 50);
+}
+
+// Two phones and one room, with a pretend clock and network. Each phone's own clock is different.
+function world() {
+  const w = { time: 1_000_000, timers: [], sockets: {}, alarmAt: null };
+  const later = (fn, ms) => w.timers.push({ at: w.time + ms, fn });
+  const room = new Room({
+    now: () => w.time,
+    seed: () => 42,
+    send: (slot, m) => { const s = w.sockets[slot]; later(() => s.readyState === 1 && s.onmessage({ data: JSON.stringify(m) }), 40); },
+    drop: (slot) => close(slot, 4000),
+    alarm: (at) => { w.alarmAt = at; },
+    waiting: (yes) => { w.waiting = yes; },
+    save: () => {},
+  });
+  function close(slot, code) {
+    const s = w.sockets[slot];
+    if (!s) return;
+    delete w.sockets[slot];
+    s.readyState = 3;
+    later(() => s.onclose({ code }), 40);
+  }
+  function connect() {
+    const socket = { readyState: 0 };
+    const slot = ['a', 'b'].find((x) => !w.sockets[x]);
+    if (!slot) {
+      later(() => socket.onclose({ code: 4001 }), 40);
+      return Object.assign(socket, { close() {} });
+    }
+    w.sockets[slot] = socket;
+    later(() => { socket.readyState = 1; socket.onopen(); }, 40);
+    socket.send = (data) => later(() => w.sockets[slot] === socket && room.handle(slot, JSON.parse(data), 'BR'), 40);
+    socket.close = () => { if (w.sockets[slot] === socket) { close(slot, 1000); room.leave(slot); } };
+    return socket;
+  }
+  w.cut = (slot) => { close(slot, 1006); room.leave(slot); };
+  w.sleep = (slot) => { w.sockets[slot].send = () => {}; w.sockets[slot].onmessage = () => {}; };
+  w.run = (ms) => {
+    for (const end = w.time + ms; w.time < end; w.time += 5) {
+      for (const t of w.timers.filter((t) => t.at <= w.time)) { w.timers.splice(w.timers.indexOf(t), 1); t.fn(); }
+      if (w.alarmAt !== null && w.time >= w.alarmAt) { w.alarmAt = null; room.alarm(); }
+      for (const p of w.phones) p.live.update();
+    }
+  };
+  w.phones = [];
+  w.phone = (name, clockError) => {
+    const p = { step: null, samples: [], news: [] };
+    p.live = new LiveRace({
+      connect, later, now: () => w.time + clockError, name: () => name,
+      post: async () => ({ code: 'ABCDEF' }),
+      screen: { show: (step) => { p.step = step; }, showInvite: () => { p.step = 'invite'; }, showFound: () => { p.step = 'found'; } },
+      onFound() {}, onStarting() {}, onAlone: () => { p.alone = true; },
+      onRace: (seed) => { p.seed = seed; p.shown = w.time; p.goAt = w.time - p.live.link.raceClock * 1000; p.result = null; },
+      onRivalSample: (d) => p.samples.push(d), onNews: (t) => p.news.push(t), onResult: (r) => { p.result = r; },
+    });
+    w.phones.push(p);
+    return p;
+  };
+  return w;
+}
+function pair() {
+  const w = world();
+  const ana = w.phone('Ana', 5_000), ben = w.phone('Ben', -90_000);
+  ana.live.joinFriend('ABCDEF');
+  w.run(1000);
+  ben.live.joinFriend('ABCDEF');
+  w.run(4000);
+  return { w, ana, ben };
+}
+
+console.log('\nLive races');
+{
+  const { w, ana, ben } = pair();
+  check('two phones with different clocks start at the same moment', Math.abs(ana.goAt - ben.goAt) < 20 && ana.shown && ben.shown, `${Math.abs(ana.goAt - ben.goAt).toFixed(0)} ms apart`);
+  check('both get the same questions', ana.seed === 42 && ben.seed === 42);
+  ana.live.sendSample([1, 2, 3, 4, 5, 6, 0, 30, 0]);
+  ana.live.sendSample(['x']);
+  w.run(200);
+  check('positions reach the other phone, junk does not', ben.samples.length === 1 && ana.samples.length === 0);
+
+  w.run(60_000);
+  const time = () => (w.time - ana.goAt) / 1000;
+  const anaTime = time();
+  ana.live.finish({ total: anaTime, correct: 8 });
+  w.run(200);
+  check('first across the line waits for the other', ana.result.outcome === null && ana.result.button === null && ben.news.join() === 'Ana FINISHED');
+  w.run(3000);
+  ben.live.finish({ total: 20, correct: 9 });
+  w.run(200);
+  check('the winner is decided by the server, not a made-up time', ana.result.outcome === 'won' && ben.result.outcome === 'lost' && ana.result.time > anaTime);
+
+  ben.live.again();
+  w.run(200);
+  check('a rematch needs both players', /wants a rematch/.test(ana.result.note) && ben.result.button === null);
+  const before = ana.goAt;
+  ana.live.again();
+  w.run(5000);
+  check('and then starts a new race', ana.goAt > before && Math.abs(ana.goAt - ben.goAt) < 20 && ana.result === null);
+
+  w.cut('b');
+  w.run(300);
+  check('leaving mid-race tells the other player', ana.alone && ana.news.includes('Ben LEFT') && ben.news.includes('CONNECTION LOST'));
+  ana.live.finish({ total: 50, correct: 5 });
+  check('who then wins, and can race again', ana.result.outcome === 'won' && ana.result.button === 'Race again');
+}
+{
+  const { w, ana, ben } = pair();
+  w.run(60_000);
+  ana.live.finish({ total: (w.time - ana.goAt) / 1000, correct: 8 });
+  w.run(91_000);
+  check("a player who never finishes can't keep the winner waiting", ana.result.outcome === 'won' && ben.live.outcome === 'lost');
+}
+{
+  const w = world();
+  const ana = w.phone('Ana', 0), ben = w.phone('Ben', 0);
+  ana.live.joinFriend('ABCDEF');
+  w.run(500);
+  w.sleep('a');
+  ben.live.joinFriend('ABCDEF');
+  w.run(7000);
+  check('a phone that has gone to sleep is dropped, not waited for', !ben.shown && ben.step === 'busy');
+  w.run(5000);
+  check('and gets back in when it wakes up', ana.shown && ben.shown);
+}
+{
+  const { w, ana } = pair();
+  const cy = w.phone('Cy', 0);
+  cy.live.joinFriend('ABCDEF');
+  w.run(15_000);
+  check("a third player can't join", cy.step === 'problem' && ana.live.racing && !ana.alone);
+}
+{
+  const first = pickRoom([], 0);
+  const second = pickRoom(first.queue, 1000);
+  check('two people searching meet in the same room', second.code === first.code && second.queue.length === 0);
+  check('rooms nobody came back to are forgotten', pickRoom(first.queue, 31 * 60_000).code !== first.code);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

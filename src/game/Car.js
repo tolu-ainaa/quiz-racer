@@ -211,12 +211,12 @@ export class Car {
   }
 }
 
-function buildCarMesh() {
+export function buildCarMesh(color = '#e8402e') {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
 
-  const paint = new THREE.MeshLambertMaterial({ color: '#e8402e', flatShading: true });
+  const paint = new THREE.MeshLambertMaterial({ color, flatShading: true });
   const dark = new THREE.MeshLambertMaterial({ color: '#23262e' });
   const glass = new THREE.MeshLambertMaterial({ color: '#2b3a55' });
   const accent = new THREE.MeshLambertMaterial({ color: '#ffd54a' });

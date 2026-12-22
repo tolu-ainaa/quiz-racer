@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { checkName } from './names.js';
-import { RateLimit, isPlayerId, problemWithRun } from './rules.js';
+import { RateLimit, isPlayerId, isRecording, problemWithRun } from './rules.js';
 import { KINDS, Store, dayOf } from './store.js';
 
 // One shared leaderboard for the whole world.
@@ -47,10 +47,26 @@ export class Leaderboard extends DurableObject {
     if (!ticket.used) {
       this.store.savePlayer(player, name, country);
       this.store.saveRun(player, { total, lap: Math.min(...laps) }, now);
-      this.store.useTicket(id);
+      this.store.useTicket(id, total);
       this.store.tidy(now);
     }
-    return { all: this.store.rank(player, 'race', 'all'), today: this.store.rank(player, 'race', dayOf(now)) };
+    return {
+      all: this.store.rank(player, 'race', 'all'),
+      today: this.store.rank(player, 'race', dayOf(now)),
+      wantRecording: this.store.beatsGhost(total), // the game then sends saveGhost
+    };
+  }
+
+  /** The recording of a race that was just saved, if it's the fastest one yet. */
+  saveGhost({ ticket: id, player, samples }) {
+    const ticket = isPlayerId(player) && typeof id === 'string' ? this.store.ticket(id, player, Date.now()) : null;
+    if (!ticket?.used || !isRecording(samples, ticket.total)) return { error: 'Bad request', status: 400 };
+    if (this.store.beatsGhost(ticket.total)) this.store.saveGhost(player, ticket.total, samples);
+    return { ok: true };
+  }
+
+  ghost() {
+    return this.store.ghost() ?? { error: 'Nobody has recorded a race yet. Finish one to be the first.', status: 404 };
   }
 
   board({ kind, period, player }) {

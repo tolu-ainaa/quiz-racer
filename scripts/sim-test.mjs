@@ -11,6 +11,8 @@ import { Sound, engineTone } from '../src/game/Sound.js';
 import { billboardSpots } from '../src/game/Billboards.js';
 import { Input } from '../src/game/Input.js';
 import { fovFor } from '../src/game/CameraRig.js';
+import { RacePath, compare } from '../src/online/RacePath.js';
+import { seededRandom } from '../src/game/seededRandom.js';
 import { RaceState, formatTime } from '../src/game/RaceState.js';
 
 const STEP = 1 / 120;
@@ -206,6 +208,9 @@ console.log('\nQuiz');
   }
   check('each race has 9 questions, 4–5 of them YES', balanced);
   check('no repeats within a race', unique);
+
+  const order = (seed) => new QuizManager(track, questions, seededRandom(seed)).deck.map((q) => q.q).join();
+  check('two players with the same seed get the same questions in the same order', order(7) === order(7) && order(7) !== order(8));
 
   const quiz = new QuizManager(track, questions);
   check('left = YES, right = NO, divider = no answer',
@@ -419,6 +424,33 @@ console.log('\nLeaderboard screen');
   flow.openBoard();
   flow.closeBoard();
   check('opens from the title or results, returns there, never mid-race', open && back && blocked && flow.phase === 'finished');
+}
+
+console.log('\nRacing a rival');
+{
+  // Someone driving at a steady 40 m/s along x, sampled ten times a second.
+  const path = new RacePath();
+  for (let i = 0; i <= 20; i++) path.add([i / 10, i * 4, 0, Math.PI / 2, i * 4, 0, 0, 40, 0]);
+  path.add([0.5, 999, 0, 0, 999, 0, 0, 0, 0]);
+  check('late positions are ignored', path.samples.length === 21);
+  check('between samples the car is in between', Math.abs(path.at(1.05).x - 42) < 0.01);
+  check('a late update carries on at the same speed, but not for long', Math.abs(path.at(2.2).x - 88) < 0.1 && Math.abs(path.at(9).x - 100) < 0.1);
+  const behind = new RacePath(path.samples.map((s) => [s[0] + 0.5, ...s.slice(1)]));
+  const lead = compare(path, behind, 2), chase = compare(behind, path, 2);
+  check('place and gap in seconds', lead.place === 1 && chase.place === 2 && Math.abs(lead.gap - 0.5) < 0.02 && Math.abs(chase.gap - 0.5) < 0.02);
+
+  const flow = new GameFlow();
+  flow.start({ live: true });
+  flow.pause();
+  flow.countTo(-0.2);
+  const went = flow.phase === 'racing';
+  flow.pause({ auto: true });
+  const stayed = flow.phase === 'racing';
+  flow.pause();
+  flow.restart();
+  check("a live race can't be stopped or restarted, and carries on behind the menu", went && stayed && flow.phase === 'paused' && flow.driving);
+  flow.finish();
+  check('it can finish behind the menu', flow.phase === 'finished');
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

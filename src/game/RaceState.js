@@ -1,4 +1,4 @@
-import { loopDelta } from './Track.js';
+import { loopDelta, wrap } from './Track.js';
 
 // Laps, checkpoints and timers. Pure logic: feed it the car's track distance each step.
 // Only call update() while racing: the clock starts with the first call, at GO.
@@ -73,6 +73,19 @@ export class RaceState {
       this.lap++;
       this.events.push('lap');
     }
+  }
+
+  /** Metres raced since the start line, given the car's distance along the track. */
+  progress(s) {
+    const { finishS, length } = this.track;
+    if (this.finished) return this.totalLaps * length;
+    if (this.lap === 0) return loopDelta(finishS, s, length);
+    return (this.lap - 1) * length + wrap(s - finishS, length);
+  }
+
+  /** Live races don't wait: count time that passed while the game was asleep. */
+  skip(seconds) {
+    if (!this.finished) this.raceTime += seconds;
   }
 
   /** Respawn spot: the last checkpoint passed, or the grid. */

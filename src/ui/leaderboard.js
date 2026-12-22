@@ -1,17 +1,6 @@
 import { formatTime } from '../game/RaceState.js';
+import { country } from './country.js';
 import { setUpNameForm } from './nameForm.js';
-
-let countries = null;
-try {
-  countries = new Intl.DisplayNames(['en'], { type: 'region' });
-} catch { /* very old browser: show the code instead */ }
-
-/** "BR" → { flag, name }, or null when Cloudflare couldn't tell. */
-function country(code) {
-  if (!/^[A-Z]{2}$/.test(code ?? '') || code === 'XX') return null;
-  const flag = String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-  return { flag, name: countries?.of(code) ?? code };
-}
 
 // The global leaderboard screen: race or lap, today or all time.
 export function createLeaderboard({ post, profile, saveName }) {

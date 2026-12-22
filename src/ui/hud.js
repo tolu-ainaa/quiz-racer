@@ -45,6 +45,18 @@ export function createHud() {
       void screenFlash.offsetWidth;
       screenFlash.className = correct ? 'good' : 'bad';
     },
+    /** Name in the race panel, or null when racing alone. */
+    setRival(name) {
+      document.body.dataset.rival = name ? 'on' : 'off';
+      el('rival-name').textContent = name ?? '';
+      this.showVersus({ place: 1, gap: 0, correct: 0 });
+    },
+    showVersus({ place, gap, correct }) {
+      el('place').textContent = place === 1 ? '1st' : '2nd';
+      el('place').className = place === 1 ? 'first' : 'second';
+      el('gap').textContent = `${place === 1 ? '+' : '−'}${gap.toFixed(1)} s`;
+      el('rival-correct').textContent = correct;
+    },
     update(car, race, quiz, lateral) {
       speed.textContent = Math.round(car.speed * 3.6);
       boost.style.width = `${Math.min(car.boostTime / quiz.t.bigBoostTime, 1) * 100}%`;

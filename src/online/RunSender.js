@@ -21,11 +21,12 @@ export class RunSender {
     this.set('idle');
   }
 
-  /** result: { total, laps, correct } */
-  async finish(result) {
+  /** result: { total, laps, correct }. samples: the recorded run, wanted only if it's the fastest yet. */
+  async finish(result, samples = []) {
     const run = this.run;
     if (!run) return;
     run.result = result;
+    run.samples = samples;
     this.set('sending');
     const ticket = await run.ticket;
     if (run !== this.run) return; // already on to another race
@@ -42,6 +43,10 @@ export class RunSender {
       const reply = await this.post('/runs/finish', {
         ticket: await run.ticket, player: this.profile.id, name: this.profile.name, ...run.result,
       });
+      if (reply.wantRecording && run.samples.length) {
+        // Nice to have: the race itself is already saved.
+        this.post('/ghost/save', { ticket: await run.ticket, player: this.profile.id, samples: run.samples }).catch(() => {});
+      }
       if (run === this.run) this.set('saved', reply);
     } catch (e) {
       // Signal trouble or a busy server is worth another go; a refused result isn't.

@@ -10,6 +10,8 @@ const SCHEMA = [
      PRIMARY KEY (player, kind, period))`,
   // One per race started: proves the race really took as long as it claims.
   `CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, player TEXT NOT NULL, started INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)`,
+  // The fastest run anyone has recorded, for others to race against. Only ever one row.
+  `CREATE TABLE IF NOT EXISTS ghost (id INTEGER PRIMARY KEY CHECK (id = 1), player TEXT NOT NULL, time REAL NOT NULL, samples TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS best_order ON best (kind, period, time, at)`,
 ];
 
@@ -24,6 +26,8 @@ export class Store {
   constructor(sql) {
     this.sql = sql;
     for (const statement of SCHEMA) sql.exec(statement);
+    const columns = this.rows(`SELECT name FROM pragma_table_info('tickets')`).map((c) => c.name);
+    if (!columns.includes('total')) sql.exec(`ALTER TABLE tickets ADD COLUMN total REAL`);
   }
 
   rows(query, ...values) {
@@ -35,12 +39,26 @@ export class Store {
   }
 
   ticket(id, player, now) {
-    const [ticket] = this.rows(`SELECT started, used FROM tickets WHERE id = ? AND player = ? AND started > ?`, id, player, now - TICKET_LIFE);
+    const [ticket] = this.rows(`SELECT started, used, total FROM tickets WHERE id = ? AND player = ? AND started > ?`, id, player, now - TICKET_LIFE);
     return ticket ?? null;
   }
 
-  useTicket(id) {
-    this.rows(`UPDATE tickets SET used = 1 WHERE id = ?`, id);
+  useTicket(id, total) {
+    this.rows(`UPDATE tickets SET used = 1, total = ? WHERE id = ?`, total, id);
+  }
+
+  ghost() {
+    const [ghost] = this.rows(`SELECT players.name, players.country, ghost.time, ghost.samples FROM ghost JOIN players ON players.id = ghost.player`);
+    return ghost ? { ...ghost, samples: JSON.parse(ghost.samples) } : null;
+  }
+
+  beatsGhost(time) {
+    const [ghost] = this.rows(`SELECT time FROM ghost`);
+    return !ghost || time < ghost.time;
+  }
+
+  saveGhost(player, time, samples) {
+    this.rows(`INSERT OR REPLACE INTO ghost (id, player, time, samples) VALUES (1, ?, ?, ?)`, player, time, JSON.stringify(samples));
   }
 
   savePlayer(id, name, country) {
