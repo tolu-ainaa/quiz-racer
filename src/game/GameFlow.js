@@ -4,22 +4,26 @@
 export const COUNTDOWN_SECONDS = 3;
 
 export class GameFlow {
-  /** hooks: { onMenu, onStart, onGo, onFinish, onBoard, onOnline }, all optional. */
+  /** hooks: { onMenu, onStart, onGo, onFinish, onBoard, onOnline, onRematch }, all optional. */
   constructor(hooks = {}) {
     this.hooks = hooks;
     this.phase = 'menu';
     this.countdown = 0;
     this.resumeTo = null; // phase to go back to after a pause
+    this.live = false; // racing a real person: the clock can't be stopped
     this.boardFrom = null; // phase to go back to from the leaderboard
   }
 
   /** Main action (Enter): start, resume or race again, depending on the screen. */
   confirm() {
-    if (this.phase === 'menu' || this.phase === 'finished') this.start();
+    if (this.phase === 'finished' && this.live) this.hooks.onRematch?.();
+    else if (this.phase === 'menu' || this.phase === 'finished') this.start();
     else if (this.phase === 'paused') this.togglePause();
   }
 
-  start() {
+  start({ live = false } = {}) {
+    this.live = live;
+    this.boardFrom = null; // a rematch can start while the leaderboard is open
     this.phase = 'countdown';
     this.countdown = COUNTDOWN_SECONDS;
     this.hooks.onStart?.();
@@ -30,15 +34,17 @@ export class GameFlow {
     else this.pause();
   }
 
-  pause() {
+  /** auto: the player switched apps. A live race carries on, so there's nothing to pause. */
+  pause({ auto = false } = {}) {
     if (this.phase !== 'racing' && this.phase !== 'countdown') return;
+    if (this.live && (auto || this.phase === 'countdown')) return;
     this.resumeTo = this.phase;
     this.phase = 'paused';
   }
 
   /** Only from the pause screen, so a stray key can't throw away a race. */
   restart() {
-    if (this.phase === 'paused') this.start();
+    if (this.phase === 'paused' && !this.live) this.start();
   }
 
   toMenu() {
@@ -73,15 +79,26 @@ export class GameFlow {
     this.boardFrom = null;
   }
 
+  /** Is the race itself going on? A live one does, even behind the pause screen. */
+  get driving() {
+    return this.phase === 'racing' || (this.phase === 'paused' && this.live);
+  }
+
   finish() {
-    if (this.phase !== 'racing') return;
+    if (!this.driving) return;
     this.phase = 'finished';
     this.hooks.onFinish?.();
   }
 
   tick(dt) {
     if (this.phase !== 'countdown') return;
-    this.countdown -= dt;
+    this.countTo(this.countdown - dt);
+  }
+
+  /** Live races set the countdown from the shared clock instead of tick(). */
+  countTo(seconds) {
+    if (this.phase !== 'countdown') return;
+    this.countdown = Math.min(seconds, COUNTDOWN_SECONDS);
     if (this.countdown > 0) return;
     this.countdown = 0;
     this.phase = 'racing';

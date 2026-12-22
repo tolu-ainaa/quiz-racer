@@ -83,6 +83,11 @@ export class RaceState {
     return (this.lap - 1) * length + wrap(s - finishS, length);
   }
 
+  /** Live races don't wait: count time that passed while the game was asleep. */
+  skip(seconds) {
+    if (!this.finished) this.raceTime += seconds;
+  }
+
   /** Respawn spot: the last checkpoint passed, or the grid. */
   respawnPose() {
     if (this.lastCheckpoint < 0) return this.track.startPose();
