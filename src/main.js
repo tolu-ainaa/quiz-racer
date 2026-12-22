@@ -134,7 +134,7 @@ document.body.dataset.online = ONLINE ? 'on' : 'off';
 const profile = loadProfile();
 const sender = new RunSender({ post, profile, onChange: (state) => onlineResult.show(state) });
 const onlineResult = createOnlineResult(sender);
-const leaderboard = createLeaderboard({ post, profile, saveName: (name) => sender.saveName(name) });
+const leaderboard = createLeaderboard({ post, profile, tracks: TRACKS, saveName: (name) => sender.saveName(name) });
 const sending = ONLINE && !DEBUG; // the test boost would make times meaningless
 
 // Opened from a friend's invite link? Then tidy the address, so a refresh doesn't join again.
@@ -177,7 +177,7 @@ const live = new LiveRace({
     invitedTo = null;
     setRival({ name, live: true, samples: [gridSample()] });
   },
-  onStarting: () => { if (sending) sender.start(); },
+  onStarting: () => { if (sending) sender.start(track.id); },
   onRace(raceSeed) {
     seed = raceSeed;
     flow.start({ live: true });
@@ -206,7 +206,7 @@ function setRival(rival) {
 async function raceGhost() {
   onlineScreen.show('busy', 'Loading the fastest race…');
   try {
-    const { name, time, samples } = await post('/ghost', {});
+    const { name, time, samples } = await post('/ghost', { track: track.id });
     if (flow.phase !== 'online') return; // went back while it was loading
     setRival({ name, samples, total: time });
     flow.start();
@@ -223,7 +223,7 @@ function showWinner() {
 }
 
 const flow = new GameFlow({
-  onBoard: () => leaderboard.open(),
+  onBoard: () => leaderboard.open(track),
   onOnline: chooseRace,
   onTracks() {
     screens.update(flow); // the cards have to be visible to take the focus
@@ -242,7 +242,7 @@ const flow = new GameFlow({
     if (versus.rival?.live) setRival(null); // they left; this one's just you
     live.stop();
     toGrid();
-    if (sending) sender.start();
+    if (sending) sender.start(track.id);
   },
   onGo() {
     hud.flash('GO!', 800);

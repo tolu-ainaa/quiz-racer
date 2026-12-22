@@ -15,9 +15,9 @@ export class RunSender {
   }
 
   /** At the countdown. The server's ticket shows later that the race took as long as it says. */
-  start() {
-    const ticket = this.post('/runs/start', { player: this.profile.id }).then((r) => r.ticket, () => null);
-    this.run = { ticket, result: null };
+  start(track) {
+    const ticket = this.post('/runs/start', { track, player: this.profile.id }).then((r) => r.ticket, () => null);
+    this.run = { track, ticket, result: null };
     this.set('idle');
   }
 
@@ -41,11 +41,11 @@ export class RunSender {
     this.set('sending');
     try {
       const reply = await this.post('/runs/finish', {
-        ticket: await run.ticket, player: this.profile.id, name: this.profile.name, ...run.result,
+        track: run.track, ticket: await run.ticket, player: this.profile.id, name: this.profile.name, ...run.result,
       });
       if (reply.wantRecording && run.samples.length) {
         // Nice to have: the race itself is already saved.
-        this.post('/ghost/save', { ticket: await run.ticket, player: this.profile.id, samples: run.samples }).catch(() => {});
+        this.post('/ghost/save', { track: run.track, ticket: await run.ticket, player: this.profile.id, samples: run.samples }).catch(() => {});
       }
       if (run === this.run) this.set('saved', reply);
     } catch (e) {

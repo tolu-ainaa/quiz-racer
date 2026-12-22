@@ -315,7 +315,8 @@ body[data-phase="board"] #mute { display: none; }
     display: grid; grid-template: minmax(0, 1fr) auto / 250px minmax(0, 1fr); gap: 8px 16px;
     width: min(760px, 100%); padding: 12px 14px;
   }
-  .card.board h2 { margin-bottom: 6px; font-size: 22px; text-align: left; }
+  .card.board h2 { position: absolute; opacity: 0; } /* the tabs need the room */
+  .board-top .tabs { margin-bottom: 6px; }
   .board-top { min-height: 0; overflow-y: auto; }
   .board-body { grid-area: 1 / 2 / 3 / 3; }
   .card.board.renaming { display: block; width: min(440px, 100%); }

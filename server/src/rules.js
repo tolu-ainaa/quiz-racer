@@ -2,17 +2,23 @@
 // a determined cheat, but it rejects impossible and faked-in-a-hurry results.
 const LAPS = 3;
 const QUESTIONS = 9;
-// A perfect simulated race takes about 48 s, with 15 s laps. Cutting every corner saves a little more.
-const MIN_LAP = 13.5;
-const MIN_RACE = 44;
+// The fastest believable times on each track, by its id in the game's src/data/tracks/.
+// They're about 10% quicker than a simulated perfect race. `npm run test:sim` checks they still fit.
+export const TRACKS = {
+  track1: { lap: 13.5, race: 44 },
+  track2: { lap: 16, race: 52 },
+  track3: { lap: 13, race: 43 },
+};
+export const isTrack = (id) => typeof id === 'string' && Object.hasOwn(TRACKS, id);
 const MAX_RACE = 30 * 60;
 
 const isTime = (v, min) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= MAX_RACE;
 
 /** Returns a problem description, or null if the run looks real. */
-export function problemWithRun({ total, laps, correct }) {
-  if (!Array.isArray(laps) || laps.length !== LAPS || !laps.every((lap) => isTime(lap, MIN_LAP))) return 'Those lap times are not possible';
-  if (!isTime(total, MIN_RACE)) return 'That race time is not possible';
+export function problemWithRun({ total, laps, correct }, track = 'track1') {
+  const min = TRACKS[track];
+  if (!Array.isArray(laps) || laps.length !== LAPS || !laps.every((lap) => isTime(lap, min.lap))) return 'Those lap times are not possible';
+  if (!isTime(total, min.race)) return 'That race time is not possible';
   if (Math.abs(laps.reduce((a, b) => a + b, 0) - total) > 0.01) return 'The laps do not add up';
   if (!Number.isInteger(correct) || correct < 0 || correct > QUESTIONS) return 'That score is not possible';
   return null;

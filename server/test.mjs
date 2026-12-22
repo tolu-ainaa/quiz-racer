@@ -6,7 +6,7 @@ import { RateLimit, isPlayerId, problemWithRun } from './src/rules.js';
 import { checkName } from './src/names.js';
 import { Room } from './src/Room.js';
 import { pickRoom } from './src/lobby-rules.js';
-import { isRecording } from './src/rules.js';
+import { TRACKS, isRecording, isTrack } from './src/rules.js';
 import { LiveRace } from '../src/online/LiveRace.js';
 import { RunSender } from '../src/online/RunSender.js';
 import { loadProfile } from '../src/online/profile.js';
@@ -40,6 +40,9 @@ console.log('\nRules');
     { ...good, total: '70' }, { ...good, total: NaN }, { ...good, laps: null }, { ...good, correct: 10 }, { ...good, correct: 1.5 }, {},
   ];
   check('impossible and malformed races are refused', bad.every((run) => problemWithRun(run) !== null));
+  check('each track has its own fastest believable time', problemWithRun({ total: 48.4, laps: [18.2, 15.1, 15.1], correct: 9 }, 'track2') !== null
+    && problemWithRun({ total: 58, laps: [20, 19, 19], correct: 9 }, 'track2') === null);
+  check('unknown tracks are refused', Object.keys(TRACKS).every(isTrack) && !['track9', 'toString', null, 1].some(isTrack));
   check('player ids must be 32 hex characters', isPlayerId(id('a')) && !isPlayerId('a') && !isPlayerId(null) && !isPlayerId(id('z')));
   const limit = new RateLimit(2, 1000);
   const tries = [limit.allow('x', 0), limit.allow('x', 1), limit.allow('x', 2), limit.allow('y', 3), limit.allow('x', 1001)];
@@ -101,27 +104,29 @@ console.log('\nSending results');
   const RUN = { total: 70, laps: [24, 23, 23], correct: 7 };
   const SAVED = { all: { rank: 1, of: 1 }, today: { rank: 1, of: 1 } };
   const make = (replies, name = 'Tolu') => {
-    const calls = [];
+    const calls = [], tracks = [];
     const player = loadProfile(memory());
     if (name) player.setName(name);
     const sender = new RunSender({
       profile: player,
       post: async (path, data) => {
         calls.push(path);
+        tracks.push(data.track);
         const reply = replies[path];
         const value = typeof reply === 'function' ? reply(data) : reply;
         if (value instanceof Error) throw value;
         return value;
       },
     });
-    return { sender, calls, player };
+    return { sender, calls, tracks, player };
   };
   const offline = Object.assign(new Error('no signal'), { status: 0 });
 
   const normal = make({ '/runs/start': { ticket: 't' }, '/runs/finish': SAVED });
-  normal.sender.start();
+  normal.sender.start('track2');
   await normal.sender.finish(RUN);
   check('a finished race is saved', normal.sender.state.name === 'saved' && normal.calls.length === 2);
+  check('and goes to the leaderboard of its own track', normal.tracks.join() === 'track2,track2');
 
   const first = make({ '/runs/start': { ticket: 't' }, '/name': ({ name }) => ({ name: name.trim() }), '/runs/finish': SAVED }, null);
   first.sender.start();

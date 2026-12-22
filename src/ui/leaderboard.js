@@ -2,14 +2,22 @@ import { formatTime } from '../game/RaceState.js';
 import { country } from './country.js';
 import { setUpNameForm } from './nameForm.js';
 
-// The global leaderboard screen: race or lap, today or all time.
-export function createLeaderboard({ post, profile, saveName }) {
+// The global leaderboard screen: which track, race or lap, today or all time.
+export function createLeaderboard({ post, profile, tracks, saveName }) {
   const el = (id) => document.getElementById(id);
   const list = el('board-list');
   const status = el('board-status');
   const retry = el('board-retry');
+  el('board-tracks').append(...tracks.map(({ id, name, def }) => {
+    const tab = document.createElement('button');
+    tab.dataset.board = 'track';
+    tab.value = id;
+    tab.textContent = def.short;
+    tab.setAttribute('aria-label', name);
+    return tab;
+  }));
   const tabs = [...document.querySelectorAll('[data-board]')];
-  const view = { kind: 'race', period: 'all' };
+  const view = { track: tracks[0].id, kind: 'race', period: 'all' };
   let latest = 0; // ignores replies to a tab the player has already left
 
   const nameForm = el('board-name');
@@ -83,7 +91,9 @@ export function createLeaderboard({ post, profile, saveName }) {
   retry.addEventListener('click', load);
 
   return {
-    open() {
+    /** Starts on the track you're racing on. */
+    open(track) {
+      view.track = track.id;
       rename(false);
       load();
     },

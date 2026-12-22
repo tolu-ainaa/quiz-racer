@@ -2,7 +2,7 @@
   "id": "track3",
   "name": "Snow Twist",
   "short": "Snow",
-  "feel": "Tight corners, more drifting",
+  "feel": "Tight corners, drifting",
   "theme": {
     "sky": "#9dbddb",
     "ground": ["#eaf1f8", "#dde8f2"],

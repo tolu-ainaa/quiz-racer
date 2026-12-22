@@ -8,6 +8,7 @@ import { QuizManager, QUIZ_TUNING } from '../src/game/QuizManager.js';
 import { GameFlow } from '../src/game/GameFlow.js';
 import { loadBest, mergeBest, saveBest } from '../src/game/BestTimes.js';
 import { TRACKS, trackById } from '../src/game/tracks.js';
+import { TRACKS as LIMITS, problemWithRun } from '../server/src/rules.js';
 import { trackMap } from '../src/game/trackMap.js';
 import { Sound, engineTone } from '../src/game/Sound.js';
 import { billboardSpots } from '../src/game/Billboards.js';
@@ -469,6 +470,10 @@ for (track of TRACKS) {
   const good = quizRace((q) => (q.a ? 3.5 : -3.5));
   const min = (k) => Math.min(...good.windows.map((w) => w[k]));
   check('all 9 questions can be answered', good.race.finished && good.quiz.correct === 9, `${formatTime(good.race.raceTime)}`);
+  const fastest = [taps.race, good.race].sort((a, b) => a.raceTime - b.raceTime)[0];
+  const slack = fastest.raceTime / LIMITS[track.id]?.race;
+  check('the leaderboard accepts a perfect race, but nothing much faster', slack > 1.08 && slack < 1.25
+    && problemWithRun({ total: fastest.raceTime, laps: fastest.lapTimes, correct: 9 }, track.id) === null, `limit ${LIMITS[track.id]?.race} s`);
   check('at least 1.2 s in the zone and 2.3 s from first sight', min('inZoneFor') >= 1.2 && min('seenFor') >= 2.3, `${min('inZoneFor').toFixed(2)} s in zone, ${min('seenFor').toFixed(2)} s in view`);
 }
 [track] = TRACKS;
