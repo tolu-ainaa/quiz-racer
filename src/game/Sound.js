@@ -29,7 +29,8 @@ export class Sound {
       if (!Ctx) return;
       this.attach(new Ctx());
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    // iPhones also use 'interrupted', e.g. after a phone call.
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   }
 
   /** Freeze all sound while the tab is hidden: the game loop stops there and can't quiet the engine. */

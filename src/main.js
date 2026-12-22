@@ -129,8 +129,12 @@ function toggleMute() {
 }
 
 // Browsers only allow sound after a key press or click.
-for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, () => sound.unlock());
-document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
+// Phones only count the end of a tap, not the start.
+for (const type of ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click']) window.addEventListener(type, () => sound.unlock());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flow.pause(); // switching apps or locking the phone
+  sound.setHidden(document.hidden);
+});
 
 // Switching to another window pauses the race.
 window.addEventListener('blur', () => flow.pause());
