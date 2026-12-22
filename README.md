@@ -98,7 +98,7 @@ The page reloads by itself when you save a file. Open http://localhost:5173/?deb
 
 The game works without it. To try the leaderboard too, install its tools once with `npm --prefix server install`, then run `npm run server` in a second terminal next to `npm run dev`. Its times stay on your computer.
 
-The online server is in the `server/` folder and runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/). The live game finds it through the `VITE_API_URL` setting on Netlify; without that setting, the leaderboard buttons are hidden.
+The online server is in the `server/` folder and runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/). The live game finds it through `VITE_API_URL` in `netlify.toml`; without that setting, the leaderboard buttons are hidden. To publish server changes, run `npm --prefix server run deploy`.
 
 ### Publish an update
 

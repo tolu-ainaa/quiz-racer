@@ -4,3 +4,5 @@
 
 [build.environment]
   NODE_VERSION = "24"
+  # The online server (see server/). Remove this to hide the online parts of the game.
+  VITE_API_URL = "https://quiz-racer.quiz-racer-server.workers.dev"
