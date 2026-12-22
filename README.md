@@ -1,0 +1,78 @@
+# 🏁 Quiz Racer
+
+A low-poly RC racing game that quizzes you at full speed. When a question pops up, you have about two seconds to steer into the **YES** lane or the **NO** lane. Get it right and you get a speed boost. Get it wrong and your car sputters.
+
+Three laps, nine questions, one best time to beat. It runs in your browser and is built with [Three.js](https://threejs.org/).
+
+![The RC car drifting into a corner past a "THINK FAST!" billboard](docs/screenshot.jpg)
+
+## Play it
+
+You need [Node.js](https://nodejs.org/) (version 22.12 or newer; the LTS download is fine) and [Git](https://git-scm.com/).
+
+**1. Download the game** (first time only):
+
+```powershell
+git clone https://github.com/tolu-ainaa/quiz-racer.git
+cd quiz-racer
+npm install
+```
+
+**2. Start it:**
+
+```powershell
+npm run dev
+```
+
+**3. Open http://localhost:5173** and press **Enter** to race.
+
+To stop the game server, press **Ctrl+C** in the terminal.
+
+### If you see "Found another Vite dev process for this project"
+
+The game is already running, maybe in another terminal. Just open http://localhost:5173. To restart it, press Ctrl+C in the terminal that's running it, then run `npm run dev` again.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| W / ↑ | Throttle |
+| S / ↓ | Brake, then reverse |
+| A D / ← → | Steer |
+| Space | Handbrake (tap it to drift) |
+| R | Back to the last checkpoint |
+| Enter | Start, resume or race again |
+| Esc / P | Pause (the game also pauses if you switch windows) |
+| M | Sound on / off |
+| R / Q while paused | Restart the race / quit to the title |
+
+## How the questions work
+
+- Be in the **left lane for YES** or the **right lane for NO** when you leave the coloured zone.
+- **Right answer:** a speed boost. After three in a row, your boosts last longer until you miss one.
+- **Wrong answer, or sitting on the divider:** you slow down for a second.
+
+Your best race and best lap are saved in the browser you play in.
+
+## Make it your own
+
+| To change | Edit |
+|---|---|
+| Questions | `src/data/questions.json` (8 words or fewer, with a similar number of YES and NO answers) |
+| Track layout and billboards | `src/data/tracks/track1.json` |
+| Car handling | `CAR_TUNING` in `src/game/Car.js` |
+| Boost, slowdown and question timing | `QUIZ_TUNING` in `src/game/QuizManager.js` |
+| Sounds | `src/game/Sound.js` (all generated in code, no audio files) |
+
+The page reloads by itself when you save a file. Open http://localhost:5173/?debug for a test boost on **Shift**; best times aren't saved in that mode.
+
+| Command | What it does |
+|---|---|
+| `npm run test:sim` | Tests the car physics, track, laps, quiz, menus and sound rules |
+| `npm run build` | Builds the game into `dist/` |
+
+## Credits
+
+Created by **Tolu Aina** ([@tolu-ainaa](https://github.com/tolu-ainaa)).
+
+**Programming agent: [Claude](https://claude.com/claude-code), by Anthropic.** 🤖 Claude rode shotgun on this whole build: planning the game, writing the code, teaching the car to drift and turning raw math into engine noise. It never got to drive a full race itself, but it was an awesome pit crew.

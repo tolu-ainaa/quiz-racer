@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz Racer</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body data-phase="menu">
+    <div id="app"></div>
+    <div id="hud">
+      <div id="race-panel">
+        <div id="lap">LAP 1/3</div>
+        <div class="row"><span>Time</span><b id="race-time">0:00.000</b></div>
+        <div class="row"><span>Lap</span><b id="lap-time">0:00.000</b></div>
+        <div class="row"><span>Best lap</span><b id="best-lap">--:--.---</b></div>
+        <div class="row"><span>Correct</span><b id="quiz-score">0/0</b></div>
+        <div class="row"><span>Streak</span><b id="streak">0</b></div>
+      </div>
+      <div id="quiz-banner">
+        <div id="quiz-question"></div>
+        <div id="quiz-timer"><div id="quiz-timer-fill"></div></div>
+        <div id="quiz-lanes"><span id="lane-yes">← YES</span><span id="lane-no">NO →</span></div>
+      </div>
+      <div id="screen-flash"></div>
+      <div id="message"></div>
+      <div id="speedo"><span id="speed">0</span><small>km/h</small></div>
+      <div id="boost-bar"><div id="boost-fill"></div></div>
+      <div id="hint"><b>Esc</b> pause</div>
+      <div id="countdown"></div>
+    </div>
+
+    <section class="screen" id="screen-menu">
+      <div class="card">
+        <h1>Quiz Racer</h1>
+        <p class="lead">3 laps, 9 questions. Steer into the right answer for a boost.</p>
+        <button class="primary" data-action="confirm">Start race <kbd>Enter</kbd></button>
+        <p id="title-best"></p>
+        <dl class="controls">
+          <dt>W / ↑</dt><dd>Throttle</dd>
+          <dt>S / ↓</dt><dd>Brake, reverse</dd>
+          <dt>A D / ← →</dt><dd>Steer</dd>
+          <dt>Space</dt><dd>Handbrake</dd>
+          <dt>R</dt><dd>Back to checkpoint</dd>
+          <dt>Esc</dt><dd>Pause</dd>
+          <dt>M</dt><dd>Sound on / off</dd>
+        </dl>
+        <p class="lanes"><span class="yes">Left lane = YES</span><span class="no">Right lane = NO</span></p>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-paused">
+      <div class="card">
+        <h2>Paused</h2>
+        <button class="primary" data-action="confirm">Resume <kbd>Enter</kbd></button>
+        <button data-action="restart">Restart race <kbd>R</kbd></button>
+        <button data-action="toMenu">Quit to title <kbd>Q</kbd></button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-finished">
+      <div class="card">
+        <h2>Finished!</h2>
+        <dl class="results">
+          <dt>Race time</dt><dd><em id="new-total" hidden>New best!</em> <span id="result-total"></span></dd>
+          <dt>Best lap</dt><dd><em id="new-lap" hidden>New best!</em> <span id="result-lap"></span></dd>
+          <dt>Correct answers</dt><dd id="result-correct"></dd>
+          <dt>Best streak</dt><dd id="result-streak"></dd>
+        </dl>
+        <button class="primary" data-action="confirm">Race again <kbd>Enter</kbd></button>
+        <button data-action="toMenu">Title screen <kbd>Esc</kbd></button>
+      </div>
+    </section>
+    <button id="mute" data-action="toggleMute"></button>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

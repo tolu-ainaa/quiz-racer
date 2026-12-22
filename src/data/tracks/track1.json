@@ -1,0 +1,36 @@
+{
+  "name": "Sunny Loop",
+  "laps": 3,
+  "roadHalfWidth": 7,
+  "wallOffset": 8,
+  "finishS": 15,
+  "checkpoints": 4,
+  "billboards": [
+    { "s": 142, "ahead": 40, "left": 2, "text": "THINK FAST!", "color": "#7a3fc4" },
+    { "s": 297, "ahead": 40, "left": 2, "text": "BIG BRAIN FUEL", "color": "#0f7f86" },
+    { "s": 494, "ahead": 40, "left": 2, "text": "TINY TIRE CO.", "color": "#c2410c" },
+    { "s": 649, "ahead": 40, "left": 2, "text": "LEFT YES, RIGHT NO", "color": "#2456b8" }
+  ],
+  "segments": [
+    { "type": "straight", "length": 30 },
+    { "type": "quiz", "length": 55 },
+    { "type": "straight", "length": 5 },
+    { "type": "turn", "angle": 30, "radius": 40 },
+    { "type": "turn", "angle": -30, "radius": 40 },
+    { "type": "straight", "length": 10 },
+    { "type": "turn", "angle": -90, "radius": 35 },
+    { "type": "straight", "length": 30 },
+    { "type": "quiz", "length": 55 },
+    { "type": "straight", "length": 15 },
+    { "type": "turn", "angle": -90, "radius": 35 },
+    { "type": "straight", "length": 20 },
+    { "type": "turn", "angle": 30, "radius": 40 },
+    { "type": "turn", "angle": -30, "radius": 40 },
+    { "type": "straight", "length": 15 },
+    { "type": "quiz", "length": 55 },
+    { "type": "straight", "length": 10 },
+    { "type": "turn", "angle": -90, "radius": 35 },
+    { "type": "straight", "length": 100 },
+    { "type": "turn", "angle": -90, "radius": 35 }
+  ]
+}
