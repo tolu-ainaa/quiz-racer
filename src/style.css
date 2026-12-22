@@ -188,7 +188,23 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
   body[data-input="touch"] #quiz-timer { margin: 6px 0; }
   body[data-input="touch"] #quiz-lanes { font-size: 16px; }
   body[data-input="touch"] #quiz-lanes span { padding: 4px; }
-  body[data-input="touch"] #message { top: 48%; }
+  /* Short screen: the car and the road ahead fill the middle, so messages become a small
+     label at the top, where the question just was. */
+  body[data-input="touch"] #message {
+    top: calc(12px + var(--safe-t)); width: max-content; max-width: calc(100vw - 360px - var(--safe-l) - var(--safe-r));
+    padding: 7px 16px; border-radius: 10px; font-size: 16px; line-height: 1.25; letter-spacing: .5px;
+    text-shadow: none; background: rgba(20,24,34,.88); transform: translateX(-50%) scale(.95);
+  }
+  body[data-input="touch"] #message.show { transform: translateX(-50%); }
+  body[data-input="touch"] #message.good { background: #2a7f42; }
+  body[data-input="touch"] #message.bad { background: #b33434; }
+  /* A new lap starts while a question is up: use the side, under the speed. */
+  body[data-input="touch"] #quiz-banner.show ~ #message {
+    left: auto; right: calc(12px + var(--safe-r)); top: calc(134px + var(--safe-t)); max-width: 148px; transform: none;
+  }
+  /* The right / wrong glow stays at the edges instead of filling the screen. */
+  body[data-input="touch"] #screen-flash.good { box-shadow: inset 0 0 60px #3ddc6d; }
+  body[data-input="touch"] #screen-flash.bad { box-shadow: inset 0 0 60px #ff3b3b; }
 }
 @media (orientation: portrait) {
   body[data-input="touch"] #quiz-banner { top: calc(148px + var(--safe-t)); width: calc(100vw - 24px); max-width: 460px; min-width: 0; }
