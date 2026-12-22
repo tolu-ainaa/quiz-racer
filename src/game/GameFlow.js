@@ -1,10 +1,10 @@
 // Which screen the game is on, and which moves between screens are allowed.
 // Phases: menu → countdown → racing → finished, with paused reachable from countdown or racing,
-// and board (the leaderboard) reachable from menu or finished.
+// board (the leaderboard) reachable from menu or finished, and online (choosing an opponent) from menu.
 export const COUNTDOWN_SECONDS = 3;
 
 export class GameFlow {
-  /** hooks: { onMenu, onStart, onGo, onFinish, onBoard }, all optional. */
+  /** hooks: { onMenu, onStart, onGo, onFinish, onBoard, onOnline }, all optional. */
   constructor(hooks = {}) {
     this.hooks = hooks;
     this.phase = 'menu';
@@ -52,6 +52,18 @@ export class GameFlow {
     this.boardFrom = this.phase;
     this.phase = 'board';
     this.hooks.onBoard?.();
+  }
+
+  openOnline() {
+    if (this.phase !== 'menu') return;
+    this.phase = 'online';
+    this.hooks.onOnline?.();
+  }
+
+  closeOnline() {
+    if (this.phase !== 'online') return;
+    this.phase = 'menu';
+    this.hooks.onMenu?.();
   }
 
   /** Back to the screen it was opened from. */

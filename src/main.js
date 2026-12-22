@@ -5,7 +5,7 @@ import { Car } from './game/Car.js';
 import { CameraRig } from './game/CameraRig.js';
 import { TrackPath } from './game/Track.js';
 import { buildTrackMesh } from './game/TrackMesh.js';
-import { RaceState } from './game/RaceState.js';
+import { RaceState, formatTime } from './game/RaceState.js';
 import { QuizManager, QUIZ_TUNING } from './game/QuizManager.js';
 import { buildQuizZones } from './game/QuizZone.js';
 import { Smoke } from './game/Smoke.js';
@@ -23,6 +23,8 @@ import { createOnlineResult } from './ui/onlineResult.js';
 import { ONLINE, post } from './online/api.js';
 import { loadProfile } from './online/profile.js';
 import { RunSender } from './online/RunSender.js';
+import { Versus } from './online/Versus.js';
+import { createOnlineScreen } from './ui/onlineScreen.js';
 import track1 from './data/tracks/track1.json';
 import questions from './data/questions.json';
 
@@ -64,6 +66,8 @@ const car = new Car(scene);
 const race = new RaceState(track);
 const quiz = new QuizManager(track, questions);
 const hud = createHud();
+const versus = new Versus(rivalCar);
+let along = 0;       // metres along the track
 let lateral = 0;     // metres left (+) or right (-) of the centreline
 let trackIndex = -1; // last projection index, speeds up the next lookup
 
@@ -71,6 +75,7 @@ function placeCar(pose) {
   car.reset(new THREE.Vector3(pose.x, 0, pose.z), pose.heading);
   const proj = track.project(pose.x, pose.z);
   trackIndex = proj.index;
+  along = proj.s;
   race.teleported(proj.s);
   smoke.clear();
   rig.snap();
@@ -96,6 +101,7 @@ function toGrid() {
   race.reset();
   quiz.reset();
   hud.reset();
+  versus.restart();
   lastCount = 0;
   placeCar(track.startPose());
 }
@@ -111,9 +117,40 @@ const onlineResult = createOnlineResult(sender);
 const leaderboard = createLeaderboard({ post, profile, saveName: (name) => sender.saveName(name) });
 const sending = ONLINE && !DEBUG; // the test boost would make times meaningless
 
+const onlineScreen = createOnlineScreen({ raceGhost, cancel: () => flow.closeOnline() });
+
+function setRival(rival) {
+  if (rival) versus.setRival(rival);
+  else versus.clear();
+  hud.setRival(rival?.name ?? null);
+}
+
+async function raceGhost() {
+  onlineScreen.show('busy', 'Loading the fastest race…');
+  try {
+    const { name, time, samples } = await post('/ghost', {});
+    if (flow.phase !== 'online') return; // went back while it was loading
+    setRival({ name, samples, total: time });
+    flow.start();
+  } catch (e) {
+    onlineScreen.show('problem', e.message);
+  }
+}
+
+function showWinner() {
+  const { rival } = versus;
+  if (!rival) return screens.showVersusResult();
+  const won = race.raceTime < rival.total;
+  screens.showVersusResult(won ? 'You won!' : `${rival.name} won`, `${rival.name}'s ghost: ${formatTime(rival.total)}`);
+}
+
 const flow = new GameFlow({
   onBoard: () => leaderboard.open(),
-  onMenu: toGrid,
+  onOnline: () => onlineScreen.show('choose'),
+  onMenu() {
+    setRival(null);
+    toGrid();
+  },
   onStart() {
     toGrid();
     if (sending) sender.start();
@@ -134,7 +171,9 @@ const flow = new GameFlow({
     }
     screens.showBest(best);
     screens.showResults(race, quiz, result);
-    if (sending) sender.finish({ total: race.raceTime, laps: [...race.lapTimes], correct: quiz.correct });
+    showWinner();
+    versus.record(race.raceTime, car, race.progress(along), quiz.correct, true);
+    if (sending) sender.finish({ total: race.raceTime, laps: [...race.lapTimes], correct: quiz.correct }, versus.mine.samples);
   },
 });
 const screens = createScreens({
@@ -142,6 +181,7 @@ const screens = createScreens({
   restart: () => flow.restart(),
   toMenu: () => flow.toMenu(),
   openBoard: () => flow.openBoard(),
+  openOnline: () => flow.openOnline(),
   closeBoard: () => flow.closeBoard(),
   toggleMute,
 });
@@ -170,6 +210,7 @@ function handleKeys() {
   else if (input.pressed('pause')) {
     if (flow.phase === 'finished') flow.toMenu();
     else if (flow.phase === 'board') flow.closeBoard();
+    else if (flow.phase === 'online') flow.closeOnline();
     else flow.togglePause();
   } else if (input.pressed('quit') && flow.phase === 'paused') flow.toMenu();
   else if (input.pressed('reset')) {
@@ -189,6 +230,7 @@ function simulate(dt) {
     car.update(STEP, flow.phase === 'racing' ? input : COAST);
     const proj = track.constrain(car, trackIndex);
     trackIndex = proj.index;
+    along = proj.s;
     lateral = proj.lateral;
     if (proj.impact > 3 && bumpCooldown <= 0) {
       sound.bump(Math.min(proj.impact / 12, 1));
@@ -201,6 +243,13 @@ function simulate(dt) {
     if (race.finished) flow.finish();
   }
   car.mesh.root.position.copy(car.position);
+}
+
+function updateVersus(dt) {
+  if (flow.phase === 'racing') versus.record(race.raceTime, car, race.progress(along), quiz.correct);
+  if (flow.phase === 'paused') return;
+  const standing = versus.update(dt, race.raceTime, camera);
+  if (standing && flow.phase === 'racing') hud.showVersus(standing);
 }
 
 // Sounds that follow the game state. Runs before hud.update, which clears race.events.
@@ -251,7 +300,7 @@ function frame(now) {
 
   input.autoGas = touchMode.active;
   handleKeys();
-  if (flow.phase === 'menu' || flow.boardFrom === 'menu') {
+  if (flow.phase === 'menu' || flow.phase === 'online' || flow.boardFrom === 'menu') {
     orbitCamera(dt);
   } else if (flow.phase !== 'paused') {
     if (flow.phase === 'countdown') flow.tick(dt);
@@ -259,6 +308,7 @@ function frame(now) {
     rig.update(dt);
     smoke.update(dt, car);
   }
+  updateVersus(dt);
   quizZones.update(quiz.active);
 
   // Shadow camera follows the car.
@@ -276,4 +326,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Handy for tweaking from the browser console: window.game.car.t.grip = 10
-window.game = { car, rig, scene, track, race, quiz, flow, sound, input, touchMode };
+window.game = { versus, car, rig, scene, track, race, quiz, flow, sound, input, touchMode };

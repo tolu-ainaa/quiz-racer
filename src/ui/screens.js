@@ -30,6 +30,11 @@ export function createScreens(actions) {
         ? 'No best time yet'
         : `Best race ${formatTime(best.total)} · Best lap ${formatTime(best.lap)}`;
     },
+    /** Who won, above the results. Without a rival it's just "Finished!". */
+    showVersusResult(title = 'Finished!', detail = '') {
+      el('result-title').textContent = title;
+      el('result-versus').textContent = detail;
+    },
     showResults(race, quiz, { newTotal, newLap }) {
       el('result-total').textContent = formatTime(race.raceTime);
       el('result-lap').textContent = formatTime(race.bestLap);

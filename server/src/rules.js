@@ -18,6 +18,17 @@ export function problemWithRun({ total, laps, correct }) {
   return null;
 }
 
+const SAMPLE_SIZE = 9; // numbers per sample, see src/online/RacePath.js in the game
+
+/** A recorded run has to be made of plain numbers, in order, and last as long as the race did. */
+export function isRecording(samples, total) {
+  if (!Array.isArray(samples) || samples.length < total * 5 || samples.length > total * 11 + 10) return false;
+  const tidy = samples.every((s, i) => Array.isArray(s) && s.length === SAMPLE_SIZE
+    && s.every((v) => typeof v === 'number' && Math.abs(v) < 10_000)
+    && (i === 0 || s[0] > samples[i - 1][0]));
+  return tidy && samples[0][0] >= 0 && samples[0][0] < 1 && Math.abs(samples.at(-1)[0] - total) < 0.5;
+}
+
 export const isPlayerId = (id) => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
 
 /** At most `max` calls per key in each window. Kept in memory only: addresses are never stored. */

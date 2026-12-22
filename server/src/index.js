@@ -16,10 +16,11 @@ function reply(request, data, status = 200) {
 }
 
 const MAX_BODY = 2000;
+const MAX_RECORDING = 120_000; // about three minutes of racing
 
-async function readJson(request) {
+async function readJson(request, max) {
   const text = await request.text();
-  if (text.length > MAX_BODY) return null;
+  if (text.length > max) return null;
   try {
     const data = JSON.parse(text);
     return data && typeof data === 'object' ? data : null;
@@ -41,12 +42,14 @@ export default {
     const actions = {
       'POST /api/runs/start': (data) => board.startRun(data, address),
       'POST /api/runs/finish': (data) => board.finishRun(data, country, address),
+      'POST /api/ghost/save': (data) => board.saveGhost(data),
+      'POST /api/ghost': () => board.ghost(),
       'POST /api/name': (data) => board.setName(data, address),
       'POST /api/board': (data) => board.board(data),
     };
     const action = actions[route];
     if (!action) return reply(request, { error: 'Not found' }, 404);
-    const data = await readJson(request);
+    const data = await readJson(request, route === 'POST /api/ghost/save' ? MAX_RECORDING : MAX_BODY);
     if (!data) return reply(request, { error: 'Bad request' }, 400);
     const { status = 200, ...result } = await action(data);
     return reply(request, result, status);

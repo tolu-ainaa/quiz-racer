@@ -12,10 +12,13 @@
       <div id="race-panel">
         <div id="lap">LAP 1/3</div>
         <div class="row"><span>Time</span><b id="race-time">0:00.000</b></div>
-        <div class="row"><span>Lap</span><b id="lap-time">0:00.000</b></div>
-        <div class="row"><span>Best lap</span><b id="best-lap">--:--.---</b></div>
+        <div class="row solo"><span>Lap</span><b id="lap-time">0:00.000</b></div>
+        <div class="row solo"><span>Best lap</span><b id="best-lap">--:--.---</b></div>
         <div class="row"><span>Correct</span><b id="quiz-score">0/0</b></div>
-        <div class="row"><span>Streak</span><b id="streak">0</b></div>
+        <div class="row solo"><span>Streak</span><b id="streak">0</b></div>
+        <div class="row versus"><span id="rival-name"></span><b id="rival-correct"></b></div>
+        <div class="row versus"><span>Place</span><b id="place"></b></div>
+        <div class="row versus"><span>Gap</span><b id="gap"></b></div>
       </div>
       <div id="quiz-banner">
         <div id="quiz-question"></div>
@@ -44,6 +47,7 @@
         <h1>Quiz Racer</h1>
         <p class="lead">3 laps, 9 questions. Right answers boost you. Stay off the walls to build speed.</p>
         <button class="primary" data-action="confirm">Start race <kbd>Enter</kbd></button>
+        <button class="online" data-action="openOnline">Race online</button>
         <button class="online" data-action="openBoard">Leaderboard</button>
         <p id="title-best"></p>
         </div>
@@ -83,7 +87,8 @@
     <section class="screen" id="screen-finished">
       <div class="card wide">
         <div>
-        <h2>Finished!</h2>
+        <h2 id="result-title">Finished!</h2>
+        <p id="result-versus"></p>
         <dl class="results">
           <dt>Race time</dt><dd><em id="new-total" hidden>New best!</em> <span id="result-total"></span></dd>
           <dt>Best lap</dt><dd><em id="new-lap" hidden>New best!</em> <span id="result-lap"></span></dd>
@@ -111,6 +116,22 @@
         </div>
       </div>
     </section>
+    <section class="screen" id="screen-online">
+      <div class="card">
+        <h2>Race online</h2>
+        <div data-step="choose">
+          <button id="online-ghost">Race the fastest ghost</button>
+          <p class="note">A recording of the fastest saved race.</p>
+        </div>
+        <div data-step="busy" hidden><p id="online-busy" role="status"></p></div>
+        <div data-step="problem" hidden>
+          <p id="online-problem" role="alert"></p>
+          <button id="online-again">Choose again</button>
+        </div>
+        <button id="online-cancel">Back <kbd>Esc</kbd></button>
+      </div>
+    </section>
+
     <section class="screen" id="screen-board">
       <div class="card board">
         <div class="board-top">
