@@ -13,6 +13,7 @@ import { GameFlow } from './game/GameFlow.js';
 import { loadBest, mergeBest, saveBest } from './game/BestTimes.js';
 import { createScreens } from './ui/screens.js';
 import { createHud } from './ui/hud.js';
+import { createMiniMap } from './ui/miniMap.js';
 import { createTouchMode } from './ui/touchMode.js';
 import { createTouchControls } from './ui/touchControls.js';
 import { createLeaderboard } from './ui/leaderboard.js';
@@ -57,6 +58,8 @@ const race = new RaceState(track);
 const quiz = new QuizManager(track, questions);
 const seen = new SeenQuestions(questions);
 const hud = createHud();
+const miniMap = createMiniMap();
+miniMap.setTrack(track);
 const versus = new Versus(rivalCar);
 let along = 0;       // metres along the track
 let lateral = 0;     // metres left (+) or right (-) of the centreline
@@ -104,6 +107,7 @@ function useTrack(next) {
   if (next === track) return;
   track = race.track = quiz.track = next;
   stage.load(track);
+  miniMap.setTrack(track);
   toGrid();
 }
 
@@ -397,6 +401,7 @@ function frame(now) {
 
   updateSound(dt);
   hud.update(car, race, quiz, lateral);
+  miniMap.update(car, versus.position);
   screens.update(flow);
   touchControls.update(flow.phase);
   renderer.render(scene, camera);

@@ -29,6 +29,12 @@
       <div id="message"></div>
       <div id="speedo"><span id="speed">0</span><small>km/h</small></div>
       <div id="boost-bar"><div id="boost-fill"></div></div>
+      <svg id="mini-map" viewBox="0 0 100 100" aria-hidden="true">
+        <path id="map-edge" /><path id="map-road" />
+        <rect id="map-start" x="-6" y="-1.5" width="12" height="3" />
+        <circle id="map-rival" r="6" />
+        <path id="map-me" d="M0 -9L7 7L0 3.5L-7 7Z" />
+      </svg>
       <div id="hint"><b>Esc</b> pause</div>
       <div id="countdown"></div>
     </div>
