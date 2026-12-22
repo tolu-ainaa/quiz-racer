@@ -12,9 +12,9 @@ const MUSIC_VOLUME = 0.8;
 export function engineTone(speed, throttle, boosting) {
   const s = Math.min(Math.max(speed, 0), 1.5);
   return {
-    freq: 55 + s * 150 + (throttle ? 12 : 0) + (boosting ? 25 : 0),
-    cutoff: 350 + s * 900 + (throttle ? 500 : 0) + (boosting ? 700 : 0),
-    gain: 0.05 + Math.min(s, 1) * 0.04 + (throttle ? 0.03 : 0),
+    freq: 50 + s * 85 + (throttle ? 5 : 0) + (boosting ? 12 : 0),
+    cutoff: 280 + s * 420 + (throttle ? 120 : 0) + (boosting ? 200 : 0),
+    gain: 0.02 + Math.min(s, 1) * 0.016 + (throttle ? 0.008 : 0),
   };
 }
 
