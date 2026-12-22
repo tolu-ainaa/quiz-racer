@@ -193,3 +193,27 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
   body[data-input="touch"] #quiz-banner { top: calc(148px + var(--safe-t)); width: calc(100vw - 24px); max-width: 460px; min-width: 0; }
   body[data-input="touch"] #message { top: 44%; }
 }
+
+/* Menus on small screens. */
+.screen {
+  padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+}
+@media (max-width: 480px) {
+  .card { padding: 22px 20px; }
+  .card h1 { font-size: 40px; }
+}
+/* Phones held sideways: short and wide, so the title screen goes side by side. */
+@media (max-height: 480px) {
+  .card { padding: 16px 20px; }
+  .card h1 { font-size: 34px; }
+  .card h2 { font-size: 26px; margin-bottom: 8px; }
+  .card .lead { margin: 6px 0 12px; font-size: 14px; }
+  .card button { margin-top: 8px; }
+  .card.menu {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center;
+    width: min(720px, calc(100% - 104px)); /* leaves room for the sound button */
+  }
+  .card.menu .controls { padding-top: 0; border-top: 0; }
+  #title-best { margin: 10px 0 0; font-size: 14px; }
+  .results { margin-bottom: 8px; font-size: 16px; gap: 3px 16px; }
+}
