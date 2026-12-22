@@ -128,3 +128,13 @@ body[data-input="touch"][data-phase="racing"] #touch { display: block; }
 #steer .on { color: #fff; }
 #steer .left.on { background: linear-gradient(90deg, rgba(255,255,255,.22), transparent 60%); }
 #steer .right.on { background: linear-gradient(270deg, rgba(255,255,255,.22), transparent 60%); }
+
+/* One in each corner, so the thumb that isn't steering can always reach one.
+   Raised to clear the "Powered by Netlify" badge. */
+.drift {
+  position: absolute; bottom: 64px; width: 84px; height: 84px; border: 3px solid rgba(255,255,255,.6); border-radius: 50%;
+  font-family: inherit; font-size: 15px; font-weight: 800; color: #fff; background: rgba(20,24,34,.45);
+}
+.drift.left { left: 20px; }
+.drift.right { right: 20px; }
+.drift.on { background: #ffd54a; border-color: #fff; color: #1d2330; transform: scale(.94); }

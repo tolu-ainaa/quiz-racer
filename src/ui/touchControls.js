@@ -15,6 +15,18 @@ export function createTouchControls(input) {
   });
   steer.addEventListener('pointermove', (e) => { if (input.fingers.has(e.pointerId)) follow(e); });
 
+  // Buttons that work for as long as they're held.
+  const buttons = [...root.querySelectorAll('[data-hold]')];
+  const holding = new Map(); // pointer id → button, so only the touched button lights up
+  for (const button of buttons) {
+    button.addEventListener('pointerdown', (e) => {
+      button.setPointerCapture(e.pointerId);
+      holding.set(e.pointerId, button);
+      input.hold(e.pointerId, button.dataset.hold);
+      navigator.vibrate?.(12); // Android only; iPhones ignore it
+    });
+  }
+
   // Covers lifting, the system taking the touch away, and the controls being hidden.
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     root.addEventListener(type, (e) => input.release(e.pointerId));
@@ -24,6 +36,9 @@ export function createTouchControls(input) {
     /** Every frame: drop held fingers when play stops, and light up what's pressed. */
     update(phase) {
       if (!PLAYING.has(phase)) input.fingers.clear();
+      for (const id of holding.keys()) if (!input.fingers.has(id)) holding.delete(id);
+      const lit = new Set(holding.values());
+      for (const button of buttons) button.classList.toggle('on', lit.has(button));
       for (const side in sides) sides[side].classList.toggle('on', input.touching(side));
     },
   };
