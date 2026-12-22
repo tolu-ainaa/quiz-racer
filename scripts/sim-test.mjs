@@ -9,6 +9,8 @@ import { GameFlow } from '../src/game/GameFlow.js';
 import { loadBest, mergeBest, saveBest } from '../src/game/BestTimes.js';
 import { Sound, engineTone } from '../src/game/Sound.js';
 import { billboardSpots } from '../src/game/Billboards.js';
+import { Input } from '../src/game/Input.js';
+import { fovFor } from '../src/game/CameraRig.js';
 import { RaceState, formatTime } from '../src/game/RaceState.js';
 
 const STEP = 1 / 120;
@@ -341,6 +343,53 @@ console.log('\nSound, drift and scenery');
   const spots = billboardSpots(track);
   const gap = Math.min(...spots.flatMap((b) => [b, ...b.ends]).map((p) => Math.abs(track.project(p.x, p.z).lateral) - track.wallOffset));
   check('billboards stand clear of the walls', spots.length === 4 && gap > 2, `${gap.toFixed(1)} m`);
+}
+
+// ---------------------------------------------------------------- touch controls
+console.log('\nTouch controls');
+{
+  globalThis.window ??= { addEventListener() {} }; // Input listens for keys; Node has no window
+  const input = new Input();
+  check('no automatic gas for keyboard players', !input.held('throttle'));
+
+  input.autoGas = true;
+  check('touch players get automatic gas', input.held('throttle') && !input.held('brake') && input.steer === 0);
+  input.hold(1, 'left');
+  check('left side turns left, still on the gas', input.steer === 1 && input.held('throttle'));
+  input.hold(2, 'handbrake');
+  check('steer with one thumb, drift with the other', input.steer === 1 && input.held('handbrake') && input.held('throttle'));
+  input.hold(2, 'right');
+  check('both sides brake instead of steering', input.steer === 0 && input.held('brake') && !input.held('throttle'));
+  input.release(1);
+  check('lifting one thumb goes back to steering', input.steer === -1 && !input.held('brake') && input.held('throttle'));
+  input.release(2);
+
+  input.tap('pause');
+  const tapped = input.pressed('pause');
+  input.endFrame();
+  check('a tapped button acts once', tapped && !input.pressed('pause'));
+
+  // A whole race using only left / right taps: automatic gas must be drivable flat out.
+  const car = newCar();
+  const race = new RaceState(track);
+  let proj = placeOnTrack(car, race, track.startPose());
+  let walls = 0, t = 0;
+  for (; !race.finished && t < 200; t += STEP) {
+    const p = track.sampleAt(proj.s + 6 + car.speed * 0.35);
+    const want = Math.atan2(p.x - car.position.x, p.z - car.position.z);
+    const off = Math.atan2(Math.sin(want - car.heading), Math.cos(want - car.heading));
+    input.release(1);
+    if (Math.abs(off) > 0.03) input.hold(1, off > 0 ? 'left' : 'right');
+    car.update(STEP, input);
+    proj = track.constrain(car, proj.index);
+    if (proj.hitWall) walls++;
+    race.update(STEP, proj.s);
+  }
+  check('a full race works with taps alone', race.finished && walls === 0, `${formatTime(race.raceTime)}, wall touches ${walls}`);
+}
+{
+  const side = (aspect) => 2 * Math.atan(Math.tan((fovFor(68, aspect) * Math.PI) / 360) * aspect) * (180 / Math.PI);
+  check('upright phones see enough road; wide screens are unchanged', side(375 / 812) > 49.9 && fovFor(68, 16 / 9) === 68, `${side(375 / 812).toFixed(0)}° across`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

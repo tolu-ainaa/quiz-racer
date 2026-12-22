@@ -1,5 +1,16 @@
 import * as THREE from 'three';
 
+const MIN_SIDE_VIEW = 50; // degrees seen left to right, at least
+
+/**
+ * Three.js cameras fix the up-and-down angle, so a tall narrow screen sees very little
+ * of the road's width. Widen the view there; normal screens are unaffected.
+ */
+export function fovFor(fov, aspect) {
+  const half = Math.tan(THREE.MathUtils.degToRad(MIN_SIDE_VIEW / 2));
+  return Math.max(fov, THREE.MathUtils.radToDeg(2 * Math.atan(half / aspect)));
+}
+
 // Smooth third-person chase camera with speed-based FOV.
 export class CameraRig {
   constructor(camera, car) {
@@ -9,6 +20,13 @@ export class CameraRig {
     this.lookTarget = new THREE.Vector3();
     this.camHeading = car.heading;
     this.snap();
+    this.fitScreen();
+  }
+
+  /** Call when the screen changes shape. */
+  fitScreen() {
+    this.camera.fov = fovFor(this.baseFov, this.camera.aspect);
+    this.camera.updateProjectionMatrix();
   }
 
   desired(out) {
@@ -53,7 +71,7 @@ export class CameraRig {
     this.updateLook(1 - Math.exp(-20 * dt));
 
     const speedRatio = Math.min(car.speed / car.t.maxSpeed, 1.5);
-    const fov = this.baseFov + speedRatio * 10 + (car.isBoosting ? 8 : 0);
+    const fov = fovFor(this.baseFov, this.camera.aspect) + speedRatio * 10 + (car.isBoosting ? 8 : 0);
     this.camera.fov += (fov - this.camera.fov) * (1 - Math.exp(-6 * dt));
     this.camera.updateProjectionMatrix();
   }

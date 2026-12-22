@@ -21,7 +21,8 @@ export function createScreens(actions) {
       }
     },
     showMuted(muted) {
-      el('mute').textContent = muted ? '🔇 Sound off (M)' : '🔊 Sound on (M)';
+      el('mute-icon').textContent = muted ? '🔇' : '🔊';
+      el('mute-label').textContent = muted ? 'Sound off (M)' : 'Sound on (M)';
       el('mute').blur(); // otherwise Space (handbrake) would press the button again
     },
     showBest(best) {

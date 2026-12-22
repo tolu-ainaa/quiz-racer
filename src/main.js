@@ -15,13 +15,18 @@ import { GameFlow } from './game/GameFlow.js';
 import { loadBest, mergeBest, saveBest } from './game/BestTimes.js';
 import { createScreens } from './ui/screens.js';
 import { createHud } from './ui/hud.js';
+import { createTouchMode } from './ui/touchMode.js';
+import { createTouchControls } from './ui/touchControls.js';
 import track1 from './data/tracks/track1.json';
 import questions from './data/questions.json';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
+// Phones and tablets: fewer pixels and a smaller shadow map keep it smooth and save battery.
+const MOBILE = matchMedia('(pointer: coarse)').matches;
+
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -34,6 +39,7 @@ const track = new TrackPath(track1);
 const xs = track.samples.map((p) => p.x), zs = track.samples.map((p) => p.z);
 const billboards = billboardSpots(track);
 const { sun } = buildWorld(scene, {
+  shadowSize: MOBILE ? 1024 : 2048,
   center: { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 },
   isClear: (x, z) => Math.abs(track.project(x, z).lateral) > track.wallOffset + 6
     && billboards.every((b) => Math.hypot(b.x - x, b.z - z) > 14),
@@ -45,6 +51,8 @@ const smoke = new Smoke(scene);
 
 const sound = new Sound();
 const input = new Input();
+const touchMode = createTouchMode();
+const touchControls = createTouchControls(input);
 const car = new Car(scene);
 const race = new RaceState(track);
 const quiz = new QuizManager(track, questions);
@@ -125,8 +133,12 @@ function toggleMute() {
 }
 
 // Browsers only allow sound after a key press or click.
-for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, () => sound.unlock());
-document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
+// Phones only count the end of a tap, not the start.
+for (const type of ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click']) window.addEventListener(type, () => sound.unlock());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flow.pause(); // switching apps or locking the phone
+  sound.setHidden(document.hidden);
+});
 
 // Switching to another window pauses the race.
 window.addEventListener('blur', () => flow.pause());
@@ -202,7 +214,7 @@ function orbitCamera(dt) {
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  rig.fitScreen();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
@@ -215,6 +227,7 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
 
+  input.autoGas = touchMode.active;
   handleKeys();
   if (flow.phase === 'menu') {
     orbitCamera(dt);
@@ -233,6 +246,7 @@ function frame(now) {
   updateSound(dt);
   hud.update(car, race, quiz, lateral);
   screens.update(flow);
+  touchControls.update(flow.phase);
   renderer.render(scene, camera);
   input.endFrame();
   requestAnimationFrame(frame);
@@ -240,4 +254,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Handy for tweaking from the browser console: window.game.car.t.grip = 10
-window.game = { car, rig, scene, track, race, quiz, flow, sound };
+window.game = { car, rig, scene, track, race, quiz, flow, sound, input, touchMode };

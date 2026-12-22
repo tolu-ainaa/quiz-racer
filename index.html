@@ -2,11 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Quiz Racer</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body data-phase="menu">
+  <body data-phase="menu" data-input="keys">
     <div id="app"></div>
     <div id="hud">
       <div id="race-panel">
@@ -30,13 +30,24 @@
       <div id="countdown"></div>
     </div>
 
+    <div id="touch">
+      <div id="steer"><span class="left">‹</span><span class="right">›</span></div>
+      <button class="tool" id="touch-reset" data-tap="reset" tabindex="-1" aria-label="Back to checkpoint">↺</button>
+      <button class="tool" id="touch-pause" data-tap="pause" tabindex="-1" aria-label="Pause">❚❚</button>
+      <button class="drift left" data-hold="handbrake" tabindex="-1">DRIFT</button>
+      <button class="drift right" data-hold="handbrake" tabindex="-1">DRIFT</button>
+    </div>
+
     <section class="screen" id="screen-menu">
-      <div class="card">
+      <div class="card menu">
+        <div>
         <h1>Quiz Racer</h1>
         <p class="lead">3 laps, 9 questions. Steer into the right answer for a boost.</p>
         <button class="primary" data-action="confirm">Start race <kbd>Enter</kbd></button>
         <p id="title-best"></p>
-        <dl class="controls">
+        </div>
+        <div>
+        <dl class="controls for-keys">
           <dt>W / ↑</dt><dd>Throttle</dd>
           <dt>S / ↓</dt><dd>Brake, reverse</dd>
           <dt>A D / ← →</dt><dd>Steer</dd>
@@ -45,7 +56,17 @@
           <dt>Esc</dt><dd>Pause</dd>
           <dt>M</dt><dd>Sound on / off</dd>
         </dl>
+        <dl class="controls for-touch">
+          <dt>Hold left side</dt><dd>Turn left</dd>
+          <dt>Hold right side</dt><dd>Turn right</dd>
+          <dt>Hold both sides</dt><dd>Brake, reverse</dd>
+          <dt>DRIFT</dt><dd>Slide round corners</dd>
+          <dt>↺</dt><dd>Back to checkpoint</dd>
+          <dt>Gas</dt><dd>Automatic</dd>
+        </dl>
+        <p class="rotate for-touch">Turn your phone sideways for a wider view.</p>
         <p class="lanes"><span class="yes">Left lane = YES</span><span class="no">Right lane = NO</span></p>
+        </div>
       </div>
     </section>
 
@@ -71,7 +92,7 @@
         <button data-action="toMenu">Title screen <kbd>Esc</kbd></button>
       </div>
     </section>
-    <button id="mute" data-action="toggleMute"></button>
+    <button id="mute" data-action="toggleMute" aria-label="Sound on or off"><span id="mute-icon"></span> <span id="mute-label"></span></button>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
