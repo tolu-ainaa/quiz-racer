@@ -75,12 +75,7 @@ The page reloads by itself when you save a file. Open http://localhost:5173/?deb
 
 ### Publish an update
 
-The live site is hosted on Netlify. With the [Netlify CLI](https://docs.netlify.com/cli/get-started/) signed in and linked to the site:
-
-```powershell
-npm run build
-netlify deploy --prod --no-build --dir dist
-```
+Push to the `main` branch on GitHub. Netlify builds the game and updates the [live site](https://quiz-racer.netlify.app) by itself, usually within a minute or so.
 
 ## Credits
 
