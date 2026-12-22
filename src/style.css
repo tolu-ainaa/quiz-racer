@@ -132,22 +132,22 @@ body[data-input="touch"][data-phase="racing"] #touch { display: block; }
 /* One in each corner, so the thumb that isn't steering can always reach one.
    Raised to clear the "Powered by Netlify" badge. */
 .drift {
-  position: absolute; bottom: 64px; width: 84px; height: 84px; border: 3px solid rgba(255,255,255,.6); border-radius: 50%;
+  position: absolute; bottom: calc(64px + var(--safe-b)); width: 84px; height: 84px; border: 3px solid rgba(255,255,255,.6); border-radius: 50%;
   font-family: inherit; font-size: 15px; font-weight: 800; color: #fff; background: rgba(20,24,34,.45);
 }
-.drift.left { left: 20px; }
-.drift.right { right: 20px; }
+.drift.left { left: calc(20px + var(--safe-l)); }
+.drift.right { right: calc(20px + var(--safe-r)); }
 .drift.on { background: #ffd54a; border-color: #fff; color: #1d2330; transform: scale(.94); }
 
 /* Small buttons along the top right: checkpoint, pause, sound. */
 .tool, body[data-input="touch"] #mute {
-  position: absolute; top: 12px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px;
+  position: absolute; top: calc(12px + var(--safe-t)); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px;
   font-family: inherit; font-size: 18px; line-height: 1; color: #fff; background: rgba(20,24,34,.6);
 }
-body[data-input="touch"] #mute { position: fixed; right: 12px; }
+body[data-input="touch"] #mute { position: fixed; right: calc(12px + var(--safe-r)); }
 body[data-input="touch"] #mute-label { display: none; }
-#touch-pause { right: 64px; }
-#touch-reset { right: 116px; font-size: 24px; }
+#touch-pause { right: calc(64px + var(--safe-r)); }
+#touch-reset { right: calc(116px + var(--safe-r)); font-size: 24px; }
 .tool:active { background: #ffd54a; color: #1d2330; }
 
 /* While driving, touches belong to the game: no scrolling, pinching or double-tap zoom.
@@ -160,3 +160,36 @@ body { -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highl
 /* Show each player only the instructions for the controls they're using. */
 body[data-input="keys"] .for-touch, body[data-input="touch"] .for-keys,
 body[data-input="touch"] kbd, body[data-input="touch"] #hint { display: none; }
+
+/* Race display on phones: smaller, and out of the way of thumbs, notches and the home bar. */
+:root {
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
+}
+body[data-input="touch"] #race-panel {
+  left: calc(12px + var(--safe-l)); top: calc(12px + var(--safe-t)); min-width: 132px; padding: 8px 12px;
+}
+body[data-input="touch"] #lap { font-size: 20px; margin-bottom: 2px; }
+body[data-input="touch"] #race-panel .row { font-size: 13px; line-height: 1.4; }
+body[data-input="touch"] #speedo {
+  right: calc(12px + var(--safe-r)); top: calc(62px + var(--safe-t)); bottom: auto; font-size: 40px;
+}
+body[data-input="touch"] #speedo small { font-size: 14px; }
+body[data-input="touch"] #boost-bar { right: calc(12px + var(--safe-r)); top: calc(114px + var(--safe-t)); bottom: auto; width: 148px; }
+body[data-input="touch"] #message { width: 92vw; white-space: normal; text-align: center; font-size: clamp(24px, 5vw, 44px); }
+body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
+@media (orientation: landscape) {
+  body[data-input="touch"] #quiz-banner {
+    top: calc(12px + var(--safe-t)); width: min(460px, calc(100vw - 360px - var(--safe-l) - var(--safe-r)));
+    min-width: 0; padding: 8px 12px;
+  }
+  body[data-input="touch"] #quiz-question { font-size: clamp(18px, 3vw, 28px); }
+  body[data-input="touch"] #quiz-timer { margin: 6px 0; }
+  body[data-input="touch"] #quiz-lanes { font-size: 16px; }
+  body[data-input="touch"] #quiz-lanes span { padding: 4px; }
+  body[data-input="touch"] #message { top: 48%; }
+}
+@media (orientation: portrait) {
+  body[data-input="touch"] #quiz-banner { top: calc(148px + var(--safe-t)); width: calc(100vw - 24px); max-width: 460px; min-width: 0; }
+  body[data-input="touch"] #message { top: 44%; }
+}
