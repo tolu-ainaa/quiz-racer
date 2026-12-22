@@ -69,6 +69,12 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 
 Your best race and best lap are saved in the browser you play in.
 
+## Global leaderboard
+
+Finish a race, pick a nickname, and you're on the board. See the best races and best laps, for today or all time.
+
+There's no account or email. Your nickname, country and best times are public. The country comes from your internet connection, and your exact location is never stored.
+
 ## Make it your own
 
 | To change | Edit |
@@ -85,6 +91,14 @@ The page reloads by itself when you save a file. Open http://localhost:5173/?deb
 |---|---|
 | `npm run test:sim` | Tests the car physics, track, laps, quiz, menus, sound rules and touch controls |
 | `npm run build` | Builds the game into `dist/` |
+| `npm run test:server` | Tests the leaderboard rules, nicknames and rankings |
+| `npm run server` | Runs the leaderboard on your computer |
+
+### Run the leaderboard on your computer
+
+The game works without it. To try the leaderboard too, install its tools once with `npm --prefix server install`, then run `npm run server` in a second terminal next to `npm run dev`. Its times stay on your computer.
+
+The online server is in the `server/` folder and runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/). The live game finds it through the `VITE_API_URL` setting on Netlify; without that setting, the leaderboard buttons are hidden.
 
 ### Publish an update
 

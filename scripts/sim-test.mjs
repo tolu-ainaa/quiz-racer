@@ -392,5 +392,23 @@ console.log('\nTouch controls');
   check('upright phones see enough road; wide screens are unchanged', side(375 / 812) > 49.9 && fovFor(68, 16 / 9) === 68, `${side(375 / 812).toFixed(0)}° across`);
 }
 
+console.log('\nLeaderboard screen');
+{
+  const flow = new GameFlow();
+  flow.openBoard();
+  flow.confirm();
+  const open = flow.phase === 'board';
+  flow.closeBoard();
+  const back = flow.phase === 'menu';
+  flow.start();
+  flow.openBoard();
+  const blocked = flow.phase === 'countdown';
+  flow.tick(5);
+  flow.finish();
+  flow.openBoard();
+  flow.closeBoard();
+  check('opens from the title or results, returns there, never mid-race', open && back && blocked && flow.phase === 'finished');
+}
+
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');
 process.exit(failures ? 1 : 0);
