@@ -3,10 +3,12 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Car } from '../src/game/Car.js';
-import { TrackPath, loopDelta } from '../src/game/Track.js';
+import { loopDelta } from '../src/game/Track.js';
 import { QuizManager, QUIZ_TUNING } from '../src/game/QuizManager.js';
 import { GameFlow } from '../src/game/GameFlow.js';
 import { loadBest, mergeBest, saveBest } from '../src/game/BestTimes.js';
+import { TRACKS, trackById } from '../src/game/tracks.js';
+import { trackMap } from '../src/game/trackMap.js';
 import { Sound, engineTone } from '../src/game/Sound.js';
 import { billboardSpots } from '../src/game/Billboards.js';
 import { Input } from '../src/game/Input.js';
@@ -17,8 +19,6 @@ import { seededRandom } from '../src/game/seededRandom.js';
 import { RaceState, formatTime } from '../src/game/RaceState.js';
 
 const STEP = 1 / 120;
-const trackDef = JSON.parse(readFileSync(new URL('../src/data/tracks/track1.json', import.meta.url), 'utf8'));
-
 const questions = JSON.parse(readFileSync(new URL('../src/data/questions.json', import.meta.url), 'utf8'));
 
 let failures = 0;
@@ -79,14 +79,7 @@ console.log('\nCar handling');
 
 // ---------------------------------------------------------------- track
 console.log('\nTrack');
-const track = new TrackPath(trackDef);
-check('loop closes', track.closureError < 0.5 && track.headingError < 0.01,
-  `gap ${track.closureError.toFixed(3)} m, heading ${track.headingError.toFixed(4)} rad`);
-check('has 3 quiz zones', track.zones.length === 3);
-for (const z of track.zones) {
-  const len = z.endS - z.startS;
-  check(`zone ${z.index} lasts ~2 s at 110 km/h`, Math.abs(len / (110 / 3.6) - 2) < 0.4, `${len} m`);
-}
+let track = TRACKS[0]; // most checks run on the first track; "Every track" below switches
 {
   const p = track.samples[50];
   const left = track.project(p.x + Math.cos(p.h) * 3, p.z - Math.sin(p.h) * 3);
@@ -382,12 +375,6 @@ console.log('\nSound, drift and scenery');
   for (let i = 0; i < 90; i++) { car.update(STEP, keys(['throttle', 'handbrake'], 1)); slide = Math.max(slide, car.drift); }
   check('normal cornering makes no tire smoke, a handbrake drift does', grip === 0 && slide > 0.3, `${grip.toFixed(2)} / ${slide.toFixed(2)}`);
 }
-{
-  const spots = billboardSpots(track);
-  const gap = Math.min(...spots.flatMap((b) => [b, ...b.ends]).map((p) => Math.abs(track.project(p.x, p.z).lateral) - track.wallOffset));
-  check('billboards stand clear of the walls', spots.length === 4 && gap > 2, `${gap.toFixed(1)} m`);
-}
-
 // ---------------------------------------------------------------- touch controls
 console.log('\nTouch controls');
 {
@@ -412,7 +399,11 @@ console.log('\nTouch controls');
   input.endFrame();
   check('a tapped button acts once', tapped && !input.pressed('pause'));
 
-  // A whole race using only left / right taps: automatic gas must be drivable flat out.
+}
+// A whole race using only left / right taps: automatic gas must be drivable flat out.
+function tapRace() {
+  const input = new Input();
+  input.autoGas = true;
   const car = newCar();
   const race = new RaceState(track);
   let proj = placeOnTrack(car, race, track.startPose());
@@ -428,12 +419,50 @@ console.log('\nTouch controls');
     if (proj.hitWall) walls++;
     race.update(STEP, proj.s);
   }
-  check('a full race works with taps alone', race.finished && walls === 0, `${formatTime(race.raceTime)}, wall touches ${walls}`);
+  return { race, walls };
 }
 {
   const side = (aspect) => 2 * Math.atan(Math.tan((fovFor(68, aspect) * Math.PI) / 360) * aspect) * (180 / Math.PI);
   check('upright phones see enough road; wide screens are unchanged', side(375 / 812) > 49.9 && fovFor(68, 16 / 9) === 68, `${side(375 / 812).toFixed(0)}° across`);
 }
+
+// ---------------------------------------------------------------- every track
+check('unknown saved track falls back to the first', trackById('gone') === TRACKS[0] && trackById('track3').name === 'Snow Twist');
+for (track of TRACKS) {
+  console.log(`\nEvery track: ${track.name}`);
+  check('loop closes', track.closureError < 0.5 && track.headingError < 0.01, `${track.length.toFixed(0)} m, gap ${track.closureError.toFixed(3)} m`);
+  const seconds = track.zones.map((z) => (z.endS - z.startS) / (110 / 3.6));
+  check('3 quiz zones, each about 2 s long at 110 km/h', track.zones.length === 3 && seconds.every((t) => Math.abs(t - 2) < 0.4));
+
+  // Separate bits of road must not run into each other.
+  let nearest = Infinity;
+  for (const p of track.samples.filter((_, i) => i % 4 === 0)) {
+    for (const q of track.samples) {
+      if (Math.abs(loopDelta(p.s, q.s, track.length)) > 80) nearest = Math.min(nearest, Math.hypot(p.x - q.x, p.z - q.z));
+    }
+  }
+  check('the road never comes close to itself', nearest > track.wallOffset * 2 + 6, `${nearest.toFixed(0)} m apart`);
+
+  const spots = billboardSpots(track);
+  const gap = Math.min(...spots.flatMap((b) => [b, ...b.ends]).map((p) => Math.abs(track.project(p.x, p.z).lateral) - track.wallOffset));
+  check('billboards stand clear of the walls', spots.length === 4 && gap > 2, `${gap.toFixed(1)} m`);
+
+  const map = trackMap(track);
+  const spotsOnMap = track.samples.map((p) => map.place(p.x, p.z));
+  check('fits on the mini-map', spotsOnMap.every((p) => p.x >= 8.9 && p.x <= 91.1 && p.y >= 8.9 && p.y <= 91.1));
+  const grid = track.startPose();
+  const [here, ahead] = [0, 10].map((d) => map.place(grid.x + Math.sin(grid.heading) * d, grid.z + Math.cos(grid.heading) * d));
+  check('and starts off pointing up', ahead.y < here.y && Math.abs(ahead.x - here.x) < 0.01);
+
+  const taps = tapRace();
+  check('a full race works with taps alone', taps.race.finished && taps.walls === 0, `${formatTime(taps.race.raceTime)}, best lap ${formatTime(taps.race.bestLap)}`);
+
+  const good = quizRace((q) => (q.a ? 3.5 : -3.5));
+  const min = (k) => Math.min(...good.windows.map((w) => w[k]));
+  check('all 9 questions can be answered', good.race.finished && good.quiz.correct === 9, `${formatTime(good.race.raceTime)}`);
+  check('at least 1.2 s in the zone and 2.3 s from first sight', min('inZoneFor') >= 1.2 && min('seenFor') >= 2.3, `${min('inZoneFor').toFixed(2)} s in zone, ${min('seenFor').toFixed(2)} s in view`);
+}
+[track] = TRACKS;
 
 console.log('\nLeaderboard screen');
 {
