@@ -179,7 +179,7 @@ function world() {
   const later = (fn, ms) => w.timers.push({ at: w.time + ms, fn });
   const room = new Room({
     now: () => w.time,
-    seed: () => 42,
+    seed: () => w.seed ?? 42,
     send: (slot, m) => { const s = w.sockets[slot]; later(() => s.readyState === 1 && s.onmessage({ data: JSON.stringify(m) }), 40); },
     drop: (slot) => close(slot, 4000),
     alarm: (at) => { w.alarmAt = at; },
@@ -222,7 +222,7 @@ function world() {
       connect, later, now: () => w.time + clockError, name: () => name,
       post: async () => ({ code: 'ABCDEF' }),
       screen: { show: (step) => { p.step = step; }, showInvite: () => { p.step = 'invite'; }, showFound: () => { p.step = 'found'; } },
-      onFound() {}, onStarting() {}, onAlone: () => { p.alone = true; },
+      onFound: (_, track) => { p.track = track; }, onStarting() {}, onAlone: () => { p.alone = true; },
       onRace: (seed) => { p.seed = seed; p.shown = w.time; p.goAt = w.time - p.live.link.raceClock * 1000; p.result = null; },
       onRivalSample: (d) => p.samples.push(d), onNews: (t) => p.news.push(t), onResult: (r) => { p.result = r; },
     });
@@ -231,8 +231,9 @@ function world() {
   };
   return w;
 }
-function pair() {
+function pair(seed) {
   const w = world();
+  w.seed = seed;
   const ana = w.phone('Ana', 5_000), ben = w.phone('Ben', -90_000);
   ana.live.joinFriend('ABCDEF');
   w.run(1000);
@@ -301,6 +302,38 @@ console.log('\nLive races');
   cy.live.joinFriend('ABCDEF');
   w.run(15_000);
   check("a third player can't join", cy.step === 'problem' && ana.live.racing && !ana.alone);
+}
+{
+  const tracks = [42, 43, 44].map((seed) => {
+    const { ana, ben } = pair(seed);
+    return ana.track === ben.track && ana.track;
+  });
+  check('strangers get a random track, the same for both', tracks.join() === 'track1,track2,track3');
+
+  const w = world();
+  const ana = w.phone('Ana', 0), ben = w.phone('Ben', 0);
+  ana.live.invite('track3');
+  await new Promise((r) => setTimeout(r)); // the invite code arrives
+  w.run(1000);
+  ben.live.joinFriend('ABCDEF');
+  w.run(4000);
+  check("an invite uses the inviter's track", ana.track === 'track3' && ben.track === 'track3' && ana.shown && ben.shown);
+  w.run(60_000);
+  for (const p of [ana, ben]) p.live.finish({ total: (w.time - p.goAt) / 1000, correct: 8 });
+  w.run(200);
+  ana.track = ben.track = null;
+  ana.live.again();
+  ben.live.again();
+  w.run(1000);
+  check('and so does the rematch', ana.track === 'track3' && ben.track === 'track3');
+}
+{
+  // Someone whose page was open since before there was a choice of tracks.
+  const sent = [];
+  const room = new Room({ now: () => 0, seed: () => 44, send: (slot, m) => sent.push(m), drop() {}, alarm() {}, waiting() {}, save() {} });
+  room.handle('a', { t: 'hello', v: 2, name: 'Ana', me: 'a', track: 'track2' });
+  room.handle('b', { t: 'hello', name: 'Ben', me: 'b' });
+  check('an older version of the game still gets a track it has', sent.filter((m) => m.t === 'found').every((m) => m.track === 'track1'));
 }
 {
   const first = pickRoom([], 0);

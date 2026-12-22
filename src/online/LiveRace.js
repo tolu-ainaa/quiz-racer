@@ -5,7 +5,7 @@ import { RaceLink } from './RaceLink.js';
 //
 // hooks: {
 //   connect(code), post(path, data), name(), screen (see onlineScreen.js),
-//   onFound(rival), onStarting(), onRace(seed), onRivalSample(sample),
+//   onFound(rival, track), onStarting(), onRace(seed), onRivalSample(sample),
 //   onNews(text) (during a race), onAlone() (the rival is gone for good),
 //   onResult(summary) (see summary() below)
 // }
@@ -33,8 +33,9 @@ export class LiveRace {
     return this.enter('/match', () => this.hooks.screen.show('search'));
   }
 
-  invite() {
-    return this.enter('/invite', (code) => this.hooks.screen.showInvite(code));
+  /** track: the id to race on. */
+  invite(track) {
+    return this.enter('/invite', (code) => this.hooks.screen.showInvite(code, track), track);
   }
 
   joinFriend(code) {
@@ -42,22 +43,22 @@ export class LiveRace {
     this.wait(code, () => this.hooks.screen.show('busy', 'Waiting for your friend to be back in the game…'));
   }
 
-  async enter(path, step) {
+  async enter(path, step, track) {
     this.stop();
     const turn = (this.turn = {});
     this.hooks.screen.show('busy', 'Connecting…');
     try {
       const { code } = await this.hooks.post(path, {});
-      if (turn === this.turn) this.wait(code, () => step(code));
+      if (turn === this.turn) this.wait(code, () => step(code), track);
     } catch (e) {
       if (turn === this.turn) this.hooks.screen.show('problem', e.message);
     }
   }
 
-  wait(code, step) {
+  wait(code, step, track) {
     this.waitStep = step;
     this.waiting();
-    this.link.join(code, this.hooks.name());
+    this.link.join(code, this.hooks.name(), track);
   }
 
   /** Back, quit, or off to do something else. */
@@ -101,10 +102,10 @@ export class LiveRace {
     this.waitStep?.();
   }
 
-  found({ rival, seed }) {
+  found({ rival, seed, track }) {
     Object.assign(this, { rival, seed, showing: false, mine: null, theirs: null, outcome: null });
-    this.hooks.screen.showFound(rival);
-    this.hooks.onFound(rival);
+    this.hooks.screen.showFound(rival, track);
+    this.hooks.onFound(rival, track);
   }
 
   start() {

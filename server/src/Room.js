@@ -1,4 +1,5 @@
 import { checkName } from './names.js';
+import { TRACKS, isTrack } from './rules.js';
 
 // The rules for one race between two players. No Cloudflare code, so it can be tested in Node.
 // Phases: waiting → pairing → racing → over, and back to pairing for a rematch.
@@ -17,7 +18,7 @@ export class Room {
    */
   constructor(io, state = null) {
     this.io = io;
-    this.state = state ?? { phase: 'waiting', players: {}, startAt: 0 };
+    this.state = state ?? { phase: 'waiting', players: {}, startAt: 0, track: null };
   }
 
   get players() {
@@ -40,19 +41,29 @@ export class Room {
     this.io.save(this.state);
   }
 
-  hello(slot, { name: raw, me }, country) {
+  hello(slot, { name: raw, me, v, track }, country) {
     const { name } = checkName(raw);
     if (!name || typeof me !== 'string') return this.io.drop(slot);
     // The same phone coming back before its old connection was noticed as dead.
     if (this.players[other(slot)]?.me === me) this.remove(other(slot), true);
-    this.players[slot] = { name, me, country: country ?? null };
+    // Games from before there was a choice (no v) only have the first track.
+    this.players[slot] = { name, me, country: country ?? null, track: isTrack(track) ? track : null, old: !(v >= 2) };
     this.pairOrWait();
+  }
+
+  /** Whoever made the invite picks. Strangers get a random track, and a rematch stays on the same one. */
+  pickTrack(seed) {
+    const { a, b } = this.players;
+    const ids = Object.keys(TRACKS);
+    if (a.old || b.old) return ids[0];
+    return a.track ?? b.track ?? this.state.track ?? ids[seed % ids.length];
   }
 
   pairOrWait() {
     const { a, b } = this.players;
     if (!a || !b) {
       this.state.phase = 'waiting';
+      this.state.track = null;
       this.io.alarm(null);
       for (const slot in this.players) this.tell(slot, 'wait');
       this.io.waiting(Boolean(a || b));
@@ -61,10 +72,11 @@ export class Room {
     this.io.waiting(false);
     this.state.phase = 'pairing';
     const seed = this.io.seed();
+    this.state.track = this.pickTrack(seed);
     for (const slot of ['a', 'b']) {
       Object.assign(this.players[slot], { ready: false, again: false, result: null });
       const rival = this.players[other(slot)];
-      this.tell(slot, 'found', { seed, rival: { name: rival.name, country: rival.country } });
+      this.tell(slot, 'found', { seed, track: this.state.track, rival: { name: rival.name, country: rival.country } });
     }
     this.io.alarm(this.io.now() + READY_WAIT);
   }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Input } from './game/Input.js';
 import { Car } from './game/Car.js';
 import { CameraRig } from './game/CameraRig.js';
-import { TRACKS, loadTrack, saveTrack } from './game/tracks.js';
+import { TRACKS, loadTrack, trackById, saveTrack } from './game/tracks.js';
 import { Stage } from './game/Stage.js';
 import { RaceState } from './game/RaceState.js';
 import { QuizManager, QUIZ_TUNING } from './game/QuizManager.js';
@@ -122,7 +122,7 @@ const trackPicker = createTrackPicker(TRACKS, {
     const { picking } = flow;
     if (picking === 'race') return flow.start();
     flow.closeTracks();
-    if (picking === 'invite') live.invite();
+    if (picking === 'invite') live.invite(track.id);
     else raceGhost();
   },
 });
@@ -173,8 +173,9 @@ const live = new LiveRace({
   post,
   name: () => profile.name,
   screen: onlineScreen,
-  onFound({ name }) {
+  onFound({ name }, id) {
     invitedTo = null;
+    useTrack(trackById(id)); // before the rival, who waits on its grid
     setRival({ name, live: true, samples: [gridSample()] });
   },
   onStarting: () => { if (sending) sender.start(track.id); },

@@ -1,5 +1,6 @@
 import { setUpNameForm } from './nameForm.js';
 import { country } from './country.js';
+import { trackById } from '../game/tracks.js';
 
 const LONELY = 15_000; // how long to search before suggesting something else
 
@@ -48,17 +49,19 @@ export function createOnlineScreen(actions) {
 
   return {
     show,
-    showInvite(code) {
+    showInvite(code, track) {
+      el('invite-track').textContent = trackById(track).name;
       const url = `${location.origin}${location.pathname}?race=${code}`;
       el('invite-link').value = url;
       el('invite-share').textContent = navigator.share ? 'Share link' : 'Copy link';
       show('invite');
     },
-    showFound({ name, country: code }) {
+    showFound({ name, country: code }, track) {
       const from = country(code);
       show('found');
       el('found-name').textContent = name;
       el('found-from').textContent = from ? `from ${from.name}` : '';
+      el('found-track').textContent = trackById(track).name;
     },
   };
 }
