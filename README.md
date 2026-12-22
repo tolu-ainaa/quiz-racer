@@ -4,7 +4,7 @@ A low-poly RC racing game that quizzes you at full speed. When a question pops u
 
 Three laps, nine questions, one best time to beat. It runs in your browser and is built with [Three.js](https://threejs.org/).
 
-**[▶ Play it now: quiz-racer.netlify.app](https://quiz-racer.netlify.app)** (you need a keyboard)
+**[▶ Play it now: quiz-racer.netlify.app](https://quiz-racer.netlify.app)** on a computer or phone
 
 ![The RC car drifting into a corner past a "THINK FAST!" billboard](docs/screenshot.jpg)
 
@@ -48,6 +48,19 @@ The game is already running, maybe in another terminal. Just open http://localho
 | M | Sound on / off |
 | R / Q while paused | Restart the race / quit to the title |
 
+### On a phone or tablet
+
+The car accelerates by itself, so your thumbs only steer. Turn your phone sideways for the best view.
+
+| Touch | Action |
+|---|---|
+| Hold the left or right side | Steer |
+| Hold both sides | Brake, then reverse |
+| DRIFT (either corner) | Handbrake |
+| ↺ | Back to the last checkpoint |
+| ❚❚ | Pause |
+| 🔊 | Sound on / off |
+
 ## How the questions work
 
 - Be in the **left lane for YES** or the **right lane for NO** when you leave the coloured zone.
@@ -70,7 +83,7 @@ The page reloads by itself when you save a file. Open http://localhost:5173/?deb
 
 | Command | What it does |
 |---|---|
-| `npm run test:sim` | Tests the car physics, track, laps, quiz, menus and sound rules |
+| `npm run test:sim` | Tests the car physics, track, laps, quiz, menus, sound rules and touch controls |
 | `npm run build` | Builds the game into `dist/` |
 
 ### Publish an update
