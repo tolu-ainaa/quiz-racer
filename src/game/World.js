@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Scenery: sky, lights, ground and trees. The track itself is built by TrackMesh.js.
 // isClear(x, z) says whether a tree may go there; center is the middle of the track.
-export function buildWorld(scene, { isClear = () => true, center = { x: 0, z: 0 } } = {}) {
+export function buildWorld(scene, { isClear = () => true, center = { x: 0, z: 0 }, shadowSize = 2048 } = {}) {
   scene.background = new THREE.Color('#8fd3ff');
   scene.fog = new THREE.Fog('#8fd3ff', 120, 380);
 
@@ -11,7 +11,7 @@ export function buildWorld(scene, { isClear = () => true, center = { x: 0, z: 0 
   const sun = new THREE.DirectionalLight('#fff6e0', 2.2);
   sun.position.set(40, 80, 25);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   const s = 45;
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 200 });
   sun.shadow.bias = -0.0005;

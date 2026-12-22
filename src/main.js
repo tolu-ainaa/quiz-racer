@@ -22,8 +22,11 @@ import questions from './data/questions.json';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
+// Phones and tablets: fewer pixels and a smaller shadow map keep it smooth and save battery.
+const MOBILE = matchMedia('(pointer: coarse)').matches;
+
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -36,6 +39,7 @@ const track = new TrackPath(track1);
 const xs = track.samples.map((p) => p.x), zs = track.samples.map((p) => p.z);
 const billboards = billboardSpots(track);
 const { sun } = buildWorld(scene, {
+  shadowSize: MOBILE ? 1024 : 2048,
   center: { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 },
   isClear: (x, z) => Math.abs(track.project(x, z).lateral) > track.wallOffset + 6
     && billboards.every((b) => Math.hypot(b.x - x, b.z - z) > 14),
