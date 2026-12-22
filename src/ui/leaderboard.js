@@ -26,14 +26,18 @@ export function createLeaderboard({ post, profile, saveName }) {
   const nameForm = el('board-name');
   const form = setUpNameForm(nameForm, async (name) => {
     await saveName(name);
-    nameForm.hidden = true;
+    rename(false);
     load();
   });
-  el('board-rename').addEventListener('click', () => {
+  function rename(on) {
+    nameForm.hidden = !on;
+    nameForm.closest('.card').classList.toggle('renaming', on);
+    el('board-rename').textContent = on ? 'Cancel' : 'Change';
+    if (!on) return;
     form.fill(profile.name);
-    nameForm.hidden = !nameForm.hidden;
-    if (!nameForm.hidden) nameForm.querySelector('input').focus();
-  });
+    nameForm.querySelector('input').focus();
+  }
+  el('board-rename').addEventListener('click', () => rename(nameForm.hidden));
 
   function cell(className, text) {
     const span = document.createElement('span');
@@ -91,7 +95,7 @@ export function createLeaderboard({ post, profile, saveName }) {
 
   return {
     open() {
-      nameForm.hidden = true;
+      rename(false);
       load();
     },
   };

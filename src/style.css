@@ -216,7 +216,8 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
   }
   .card.menu .controls { padding-top: 0; border-top: 0; }
   #title-best { margin: 10px 0 0; font-size: 14px; }
-  .results { margin-bottom: 8px; font-size: 16px; gap: 3px 16px; }
+  .results { grid-template-columns: auto 1fr; margin-bottom: 8px; font-size: 15px; gap: 5px 10px; }
+  .results em { font-size: 12px; }
 }
 
 .rotate { margin-top: 12px; font-size: 14px; color: #ffd54a; }
@@ -241,8 +242,8 @@ body[data-online="off"] .online { display: none; }
 .name-form .error { min-height: 20px; margin-top: 4px; font-size: 14px; line-height: 20px; color: #ff9b9b; }
 .note { font-size: 13px; line-height: 1.4; color: #b4bccd; }
 #result-online:not(:empty) { margin-bottom: 8px; line-height: 1.4; }
-@media (max-height: 480px) {
-  .card.wide { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; width: min(720px, calc(100% - 104px)); }
+@media (max-height: 480px) and (min-width: 560px) {
+  .card.wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: center; width: min(720px, calc(100% - 104px)); }
 }
 
 /* Leaderboard: the list scrolls while the tabs and Back stay put, within thumb reach. */
@@ -267,8 +268,11 @@ body[data-phase="board"] #mute { display: none; }
 #board-status:not(:empty) { padding: 20px 8px; line-height: 1.4; }
 #board-you:not(:empty) { padding-top: 10px; font-size: 14px; font-weight: 700; color: #ffd54a; }
 .card .board-back { flex: none; min-height: 48px; margin: 0; }
+/* While changing a nickname the keyboard needs the room, so only the box stays. */
+.board.renaming { height: auto; }
+.board.renaming h2, .board.renaming .tabs, .board.renaming .board-body, .board.renaming .board-back { display: none; }
 /* Phone sideways: choices on the left, list on the right. */
-@media (max-height: 480px) {
+@media (max-height: 480px) and (min-width: 560px) {
   .card.board {
     display: grid; grid-template: minmax(0, 1fr) auto / 250px minmax(0, 1fr); gap: 8px 16px;
     width: min(760px, 100%); padding: 12px 14px;
@@ -276,5 +280,6 @@ body[data-phase="board"] #mute { display: none; }
   .card.board h2 { margin-bottom: 6px; font-size: 22px; text-align: left; }
   .board-top { min-height: 0; overflow-y: auto; }
   .board-body { grid-area: 1 / 2 / 3 / 3; }
+  .card.board.renaming { display: block; width: min(440px, 100%); }
 }
 #result-online.rank { padding: 10px; border-radius: 10px; font-weight: 800; color: #ffd54a; background: #10141f; }

@@ -7,7 +7,9 @@ export function setUpNameForm(form, onSave) {
 
   input.addEventListener('input', clear);
   // The phone's keyboard covers half the screen: keep the box in the half that's left.
-  input.addEventListener('focus', () => setTimeout(() => input.scrollIntoView({ block: 'center' }), 300));
+  const reveal = () => { if (document.activeElement === input) input.scrollIntoView({ block: 'center' }); };
+  input.addEventListener('focus', () => setTimeout(reveal, 300));
+  window.visualViewport?.addEventListener('resize', reveal);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (button.disabled) return;
