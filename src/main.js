@@ -25,6 +25,7 @@ import { loadProfile } from './online/profile.js';
 import { RunSender } from './online/RunSender.js';
 import { Versus } from './online/Versus.js';
 import { LiveRace } from './online/LiveRace.js';
+import { SeenQuestions } from './game/SeenQuestions.js';
 import { seededRandom } from './game/seededRandom.js';
 import { createOnlineScreen } from './ui/onlineScreen.js';
 import track1 from './data/tracks/track1.json';
@@ -67,6 +68,7 @@ const touchControls = createTouchControls(input);
 const car = new Car(scene);
 const race = new RaceState(track);
 const quiz = new QuizManager(track, questions);
+const seen = new SeenQuestions(questions);
 const hud = createHud();
 const versus = new Versus(rivalCar);
 let along = 0;       // metres along the track
@@ -102,7 +104,8 @@ placeCar(track.startPose());
 /** seed: a live race's, so both players get the same questions. */
 function toGrid(seed) {
   race.reset();
-  quiz.reset(seed === undefined ? Math.random : seededRandom(seed));
+  if (seed === undefined) quiz.reset(Math.random, seen);
+  else quiz.reset(seededRandom(seed));
   hud.reset();
   versus.restart();
   lastCount = 0;
@@ -334,7 +337,10 @@ function updateSound(dt) {
   if (flow.phase !== 'paused') lastCount = count; // so resuming doesn't repeat a beep
 
   const question = quiz.active?.question ?? null;
-  if (question && question !== lastQuestion) sound.question();
+  if (question && question !== lastQuestion) {
+    sound.question();
+    seen.add(question);
+  }
   lastQuestion = question;
   if (race.events.includes('lap')) sound.lap();
 

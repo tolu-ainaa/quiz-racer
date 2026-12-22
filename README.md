@@ -72,6 +72,8 @@ The car accelerates by itself, so your thumbs only steer. Turn your phone sidewa
 - Be in the **left lane for YES** or the **right lane for NO** when you leave the coloured zone.
 - **Right answer:** a speed boost. After three in a row, your boosts last longer until you miss one.
 - **Wrong answer, or sitting on the divider:** you slow down for a second.
+- **Each lap is harder:** easy questions on lap 1, harder on lap 2 and the hardest on lap 3.
+- **600 questions:** racing alone, you won't see one again until you've been through most of its level.
 
 Your best race and best lap are saved in the browser you play in.
 
@@ -95,7 +97,7 @@ There's no account or email. Your nickname, country and best times are public. T
 
 | To change | Edit |
 |---|---|
-| Questions | `src/data/questions.json` (8 words or fewer, with a similar number of YES and NO answers) |
+| Questions | `src/data/questions.json` (8 words or fewer; `level` 1 to 3 is the lap it appears on; keep YES and NO even) |
 | Track layout and billboards | `src/data/tracks/track1.json` |
 | Car handling | `CAR_TUNING` in `src/game/Car.js` |
 | Boost, slowdown and question timing | `QUIZ_TUNING` in `src/game/QuizManager.js` |

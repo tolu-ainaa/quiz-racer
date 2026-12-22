@@ -12,6 +12,7 @@ import { billboardSpots } from '../src/game/Billboards.js';
 import { Input } from '../src/game/Input.js';
 import { fovFor } from '../src/game/CameraRig.js';
 import { RacePath, compare } from '../src/online/RacePath.js';
+import { SeenQuestions } from '../src/game/SeenQuestions.js';
 import { seededRandom } from '../src/game/seededRandom.js';
 import { RaceState, formatTime } from '../src/game/RaceState.js';
 
@@ -192,6 +193,8 @@ console.log('\nQuiz');
   check('no duplicate questions', new Set(questions.map((q) => q.q)).size === questions.length, `${questions.length} questions`);
   // Work out the arithmetic ones, so a typo in the answer key can't slip through.
   const wrong = questions.filter(({ q, a }) => {
+    const percent = q.match(/^(\d+)% of (\d+) = (\d+)\?$/);
+    if (percent) return (percent[1] * percent[2] === percent[3] * 100) !== a;
     const m = q.match(/^(\d+) ([×÷+−]) (\d+) = (\d+)\?$/);
     if (!m) return false;
     const [x, y, r] = [+m[1], +m[3], +m[4]];
@@ -199,15 +202,39 @@ console.log('\nQuiz');
   });
   check('arithmetic answers are correct', wrong.length === 0, wrong.map((q) => q.q).join(' | '));
 
-  let balanced = true, unique = true;
+  const counts = [1, 2, 3].map((level) => [true, false].map((a) => questions.filter((q) => q.level === level && q.a === a).length));
+  check('each level has plenty of YES and NO questions', counts.flat().every((n) => n >= 100), counts.join(' / '));
+
+  let balanced = true, unique = true, harder = true;
   for (let i = 0; i < 300; i++) {
     const { deck } = new QuizManager(track, questions);
     const yes = deck.filter((q) => q.a).length;
     if (deck.length !== 9 || yes < 4 || yes > 5) balanced = false;
     if (new Set(deck).size !== 9) unique = false;
+    if (deck.map((q) => q.level).join('') !== '111222333') harder = false;
   }
   check('each race has 9 questions, 4–5 of them YES', balanced);
   check('no repeats within a race', unique);
+  check('lap 1 is easiest, lap 3 is hardest', harder);
+
+  // Someone playing 80 solo races, closing the page after each one.
+  let saved = null;
+  const storage = { getItem: () => saved, setItem: (_, v) => { saved = v; } };
+  const solo = new QuizManager(track, questions);
+  const games = [];
+  for (let i = 0; i < 80; i++) {
+    const seen = new SeenQuestions(questions, storage);
+    solo.reset(Math.random, seen);
+    solo.deck.forEach((q) => seen.add(q));
+    games.push(solo.deck);
+  }
+  const all = games.flat();
+  const firstRepeat = all.findIndex((q, i) => all.indexOf(q) !== i);
+  check('playing alone, nothing comes back for a long time', firstRepeat >= 50 * 9, `first repeat in game ${Math.floor(firstRepeat / 9) + 1}`);
+  check('and never in the next game, even once the pool runs out', games.every((g, i) => i === 0 || !g.some((q) => games[i - 1].includes(q))));
+  const damaged = new SeenQuestions(questions, { getItem: () => '{oops', setItem() { throw new Error('blocked'); } });
+  damaged.add(questions[0]);
+  check('works with browser storage blocked or damaged', damaged.has(questions[0]) && !damaged.has(questions[1]));
 
   const order = (seed) => new QuizManager(track, questions, seededRandom(seed)).deck.map((q) => q.q).join();
   check('two players with the same seed get the same questions in the same order', order(7) === order(7) && order(7) !== order(8));
