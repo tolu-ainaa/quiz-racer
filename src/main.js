@@ -16,6 +16,7 @@ import { loadBest, mergeBest, saveBest } from './game/BestTimes.js';
 import { createScreens } from './ui/screens.js';
 import { createHud } from './ui/hud.js';
 import { createTouchMode } from './ui/touchMode.js';
+import { createTouchControls } from './ui/touchControls.js';
 import track1 from './data/tracks/track1.json';
 import questions from './data/questions.json';
 
@@ -47,6 +48,7 @@ const smoke = new Smoke(scene);
 const sound = new Sound();
 const input = new Input();
 const touchMode = createTouchMode();
+const touchControls = createTouchControls(input);
 const car = new Car(scene);
 const race = new RaceState(track);
 const quiz = new QuizManager(track, questions);
@@ -235,6 +237,7 @@ function frame(now) {
   updateSound(dt);
   hud.update(car, race, quiz, lateral);
   screens.update(flow);
+  touchControls.update(flow.phase);
   renderer.render(scene, camera);
   input.endFrame();
   requestAnimationFrame(frame);

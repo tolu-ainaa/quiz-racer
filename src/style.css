@@ -114,3 +114,17 @@ body[data-phase="menu"] #hud, body[data-phase="finished"] #hud { display: none; 
 .lanes span { flex: 1; padding: 8px; border-radius: 8px; }
 .lanes .yes { background: #2a7f42; }
 .lanes .no { background: #b33434; }
+
+/* Touch controls: only for touch players, only while driving. */
+#touch { position: fixed; inset: 0; display: none; }
+body[data-input="touch"][data-phase="countdown"] #touch,
+body[data-input="touch"][data-phase="racing"] #touch { display: block; }
+#steer { position: absolute; inset: 0; display: flex; }
+#steer span {
+  flex: 1; display: flex; align-items: center; padding: 0 18px;
+  font-size: 72px; font-weight: 300; color: rgba(255,255,255,.4); transition: background .12s, color .12s;
+}
+#steer .right { justify-content: flex-end; }
+#steer .on { color: #fff; }
+#steer .left.on { background: linear-gradient(90deg, rgba(255,255,255,.22), transparent 60%); }
+#steer .right.on { background: linear-gradient(270deg, rgba(255,255,255,.22), transparent 60%); }
