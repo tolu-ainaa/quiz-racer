@@ -11,6 +11,7 @@ import { Sound, engineTone } from '../src/game/Sound.js';
 import { billboardSpots } from '../src/game/Billboards.js';
 import { Input } from '../src/game/Input.js';
 import { fovFor } from '../src/game/CameraRig.js';
+import { seededRandom } from '../src/game/seededRandom.js';
 import { RaceState, formatTime } from '../src/game/RaceState.js';
 
 const STEP = 1 / 120;
@@ -206,6 +207,9 @@ console.log('\nQuiz');
   }
   check('each race has 9 questions, 4–5 of them YES', balanced);
   check('no repeats within a race', unique);
+
+  const order = (seed) => new QuizManager(track, questions, seededRandom(seed)).deck.map((q) => q.q).join();
+  check('two players with the same seed get the same questions in the same order', order(7) === order(7) && order(7) !== order(8));
 
   const quiz = new QuizManager(track, questions);
   check('left = YES, right = NO, divider = no answer',
