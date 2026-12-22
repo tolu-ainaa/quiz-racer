@@ -92,11 +92,12 @@ body { font-family: system-ui, "Segoe UI", sans-serif; color: #fff; user-select:
 /* Screens: <body data-phase> decides which one is visible. */
 .screen { position: fixed; inset: 0; display: none; overflow-y: auto; padding: 20px; background: rgba(15,20,32,.45); }
 body[data-phase="menu"] #screen-menu,
+body[data-phase="tracks"] #screen-tracks,
 body[data-phase="paused"] #screen-paused,
 body[data-phase="finished"] #screen-finished,
 body[data-phase="online"] #screen-online,
 body[data-phase="board"] #screen-board { display: flex; }
-body[data-phase="menu"] #hud, body[data-phase="finished"] #hud, body[data-phase="board"] #hud, body[data-phase="online"] #hud { display: none; }
+body[data-phase="menu"] #hud, body[data-phase="finished"] #hud, body[data-phase="board"] #hud, body[data-phase="online"] #hud, body[data-phase="tracks"] #hud { display: none; }
 
 .card {
   margin: auto; width: min(440px, 100%); padding: 28px 32px; border-radius: 16px;
@@ -115,9 +116,8 @@ body[data-phase="menu"] #hud, body[data-phase="finished"] #hud, body[data-phase=
 .card button.primary:hover { background: #ffe07a; }
 .card button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .card kbd { font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; padding: 5px 8px; border-radius: 6px; background: rgba(0,0,0,.18); }
-#title-best { margin: 14px 0; font-variant-numeric: tabular-nums; }
 .controls, .results { display: grid; grid-template-columns: auto auto; gap: 6px 16px; }
-.controls { font-size: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.15); }
+.controls { font-size: 14px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.15); }
 .controls dt, .results dt { text-align: left; }
 .controls dt { font-weight: 700; color: #ffd54a; }
 .controls dd, .results dd { text-align: right; }
@@ -253,8 +253,7 @@ body[data-input="touch"] #countdown { font-size: min(180px, 32vh); }
     display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center;
     width: min(720px, calc(100% - 104px)); /* leaves room for the sound button */
   }
-  .card.menu .controls { padding-top: 0; border-top: 0; }
-  #title-best { margin: 10px 0 0; font-size: 14px; }
+  .card.menu .controls { margin-top: 0; padding-top: 0; border-top: 0; }
   .results { grid-template-columns: auto 1fr; margin-bottom: 8px; font-size: 15px; gap: 5px 10px; }
   .results em { font-size: 12px; }
 }
@@ -349,3 +348,28 @@ body:not([data-rival="on"]) .versus, body[data-rival="on"] .solo { display: none
   #online-cancel { margin-top: 10px; }
 }
 body[data-live="on"] .not-live { display: none; }
+
+/* Track cards: a list on an upright phone, side by side when there's width. */
+.card button.track { justify-content: flex-start; gap: 14px; padding: 10px; text-align: left; }
+.track svg { flex: none; width: 84px; height: 84px; border-radius: 8px; }
+.track path { fill: none; stroke-linejoin: round; }
+.track .edge { stroke: #fff; stroke-width: 11; }
+.track .road { stroke: #3a3f4a; stroke-width: 7; }
+.track .about { display: grid; gap: 4px; font-size: 14px; font-weight: 400; line-height: 1.3; }
+.track b { font-size: 18px; font-weight: 800; }
+.track .best { font-weight: 700; font-variant-numeric: tabular-nums; color: #ffd54a; }
+@media (min-width: 560px) {
+  .card.tracks { width: min(720px, 100%); }
+  #track-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card button.track { flex-direction: column; gap: 10px; text-align: center; }
+  .track svg { width: 130px; height: 130px; }
+  .track .about { justify-items: center; }
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  .card.tracks { width: min(720px, calc(100% - 104px)); padding: 12px 16px; }
+  .card.tracks h2 { margin-bottom: 0; font-size: 22px; }
+  .card button.track { gap: 6px; padding: 8px; }
+  .track svg { width: 84px; height: 84px; }
+  .track .about { gap: 2px; font-size: 13px; }
+  .track b { font-size: 16px; }
+}

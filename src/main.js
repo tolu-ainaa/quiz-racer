@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Input } from './game/Input.js';
 import { Car } from './game/Car.js';
 import { CameraRig } from './game/CameraRig.js';
-import { TRACKS } from './game/tracks.js';
+import { TRACKS, loadTrack, saveTrack } from './game/tracks.js';
 import { Stage } from './game/Stage.js';
 import { RaceState } from './game/RaceState.js';
 import { QuizManager, QUIZ_TUNING } from './game/QuizManager.js';
@@ -16,6 +16,7 @@ import { createHud } from './ui/hud.js';
 import { createMiniMap } from './ui/miniMap.js';
 import { createTouchMode } from './ui/touchMode.js';
 import { createTouchControls } from './ui/touchControls.js';
+import { createTrackPicker } from './ui/trackPicker.js';
 import { createLeaderboard } from './ui/leaderboard.js';
 import { createOnlineResult } from './ui/onlineResult.js';
 import { ONLINE, connectRoom, post } from './online/api.js';
@@ -43,7 +44,8 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 600);
 
-let track = TRACKS[0];
+let chosen = loadTrack(); // the player's own pick; an online race may be on another one
+let track = chosen;
 const stage = new Stage(scene, { shadowSize: MOBILE ? 1024 : 2048 });
 stage.load(track);
 const smoke = new Smoke(scene);
@@ -111,10 +113,23 @@ function useTrack(next) {
   toGrid();
 }
 
+const trackPicker = createTrackPicker(TRACKS, {
+  bestOf: (t) => loadBest(t.id),
+  onPick(next) {
+    chosen = next;
+    saveTrack(next);
+    useTrack(next);
+    const { picking } = flow;
+    if (picking === 'race') return flow.start();
+    flow.closeTracks();
+    if (picking === 'invite') live.invite();
+    else raceGhost();
+  },
+});
+
 let lastCount = 0;    // countdown number last beeped
 let lastQuestion = null;
 let bumpCooldown = 0; // seconds until another wall thud may play
-let best = loadBest();
 document.body.dataset.online = ONLINE ? 'on' : 'off';
 const profile = loadProfile();
 const sender = new RunSender({ post, profile, onChange: (state) => onlineResult.show(state) });
@@ -128,9 +143,13 @@ if (!ONLINE || !/^[A-Z0-9]{6}$/.test(invitedTo)) invitedTo = null;
 if (invitedTo) history.replaceState(null, '', location.pathname);
 
 const onlineScreen = createOnlineScreen({
-  raceGhost,
+  raceGhost() {
+    live.stop(); // may have been searching
+    onlineScreen.show('choose');
+    flow.openTracks('ghost');
+  },
   find: () => live.find(),
-  invite: () => live.invite(),
+  invite: () => flow.openTracks('invite'),
   joinFriend: () => live.joinFriend(invitedTo),
   choose() {
     invitedTo = null;
@@ -185,7 +204,6 @@ function setRival(rival) {
 }
 
 async function raceGhost() {
-  live.stop();
   onlineScreen.show('busy', 'Loading the fastest race…');
   try {
     const { name, time, samples } = await post('/ghost', {});
@@ -207,11 +225,16 @@ function showWinner() {
 const flow = new GameFlow({
   onBoard: () => leaderboard.open(),
   onOnline: chooseRace,
+  onTracks() {
+    screens.update(flow); // the cards have to be visible to take the focus
+    trackPicker.open(track);
+  },
   onRematch: () => live.again(),
   onMenu() {
     live.stop();
     invitedTo = null;
     setRival(null);
+    useTrack(chosen);
     toGrid();
   },
   onStart() {
@@ -227,15 +250,11 @@ const flow = new GameFlow({
   },
   onFinish() {
     sound.finish();
-    const result = mergeBest(best, race.raceTime, race.bestLap);
+    const result = mergeBest(loadBest(track.id), race.raceTime, race.bestLap);
     if (DEBUG) {
       // The test boost would make records meaningless.
       result.newTotal = result.newLap = false;
-    } else {
-      best = result.best;
-      saveBest(best);
-    }
-    screens.showBest(best);
+    } else saveBest(track.id, result.best);
     screens.showResults(race, quiz, result);
     afterFinish = 0;
     showWinner();
@@ -251,9 +270,9 @@ const screens = createScreens({
   openBoard: () => flow.openBoard(),
   openOnline: () => flow.openOnline(),
   closeBoard: () => flow.closeBoard(),
+  closeTracks: () => flow.closeTracks(),
   toggleMute,
 });
-screens.showBest(best);
 screens.showMuted(sound.muted);
 
 function toggleMute() {
@@ -279,6 +298,7 @@ function handleKeys() {
     if (flow.phase === 'finished') flow.toMenu();
     else if (flow.phase === 'board') flow.closeBoard();
     else if (flow.phase === 'online') flow.closeOnline();
+    else if (flow.phase === 'tracks') flow.closeTracks();
     else flow.togglePause();
   } else if (input.pressed('quit') && flow.phase === 'paused') flow.toMenu();
   else if (input.pressed('reset')) {
@@ -386,7 +406,7 @@ function frame(now) {
   input.autoGas = touchMode.active;
   handleKeys();
   live.update();
-  if (flow.phase === 'menu' || flow.phase === 'online' || flow.boardFrom === 'menu') {
+  if (['menu', 'online', 'tracks'].includes(flow.phase) || flow.boardFrom === 'menu') {
     orbitCamera(dt);
   } else if (flow.phase !== 'paused' || flow.live) {
     if (flow.phase !== 'countdown') simulate(dt);

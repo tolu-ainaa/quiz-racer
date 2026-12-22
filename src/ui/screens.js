@@ -31,11 +31,6 @@ export function createScreens(actions) {
       el('mute-label').textContent = muted ? 'Sound off (M)' : 'Sound on (M)';
       el('mute').blur(); // otherwise Space (handbrake) would press the button again
     },
-    showBest(best) {
-      el('title-best').textContent = best.total === null
-        ? 'No best time yet'
-        : `Best race ${formatTime(best.total)} · Best lap ${formatTime(best.lap)}`;
-    },
     /**
      * Who won, above the results. Without a rival it's just "Finished!".
      * button: what the main button says, or null while there's nothing to press.

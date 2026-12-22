@@ -310,6 +310,14 @@ console.log('\nMenus and best times');
   check('title screen ignores pause, restart, quit and finish', flow.phase === 'menu' && log.length === 0);
 
   flow.confirm();
+  const picking = flow.phase === 'tracks' && flow.picking === 'race';
+  flow.closeTracks();
+  const back = flow.phase === 'menu';
+  flow.openOnline(); flow.openTracks('invite'); flow.closeTracks();
+  check('start asks for a track, and back returns where you came from', picking && back && flow.phase === 'online');
+  flow.closeOnline();
+  log.length = 0;
+  flow.start();
   let t = 0;
   while (flow.phase === 'countdown' && t < 10) { flow.tick(STEP); t += STEP; }
   check('countdown lasts 3 s, then GO', flow.phase === 'racing' && Math.abs(t - 3) < 0.02 && log.join() === 'start,go', `${t.toFixed(2)} s`);
@@ -336,15 +344,16 @@ console.log('\nMenus and best times');
 {
   const store = new Map();
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
-  const first = mergeBest(loadBest(storage), 70, 23);
-  saveBest(first.best, storage);
-  check('first race sets both records, and they reload', first.newTotal && first.newLap && loadBest(storage).total === 70 && loadBest(storage).lap === 23);
-  const second = mergeBest(loadBest(storage), 72, 22);
+  const first = mergeBest(loadBest('track1', storage), 70, 23);
+  saveBest('track1', first.best, storage);
+  check('first race sets both records, and they reload', first.newTotal && first.newLap && loadBest('track1', storage).total === 70 && loadBest('track1', storage).lap === 23);
+  check('each track has its own records, and older ones are kept', loadBest('track2', storage).total === null && store.has('quizracer.track1.best'));
+  const second = mergeBest(loadBest('track1', storage), 72, 22);
   check('slower race with a faster lap only beats the lap', !second.newTotal && second.newLap && second.best.total === 70 && second.best.lap === 22);
   store.set([...store.keys()][0], '{broken');
   const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
-  saveBest(first.best, blocked);
-  check('damaged or blocked storage is ignored', loadBest(storage).total === null && loadBest(blocked).lap === null);
+  saveBest('track1', first.best, blocked);
+  check('damaged or blocked storage is ignored', loadBest('track1', storage).total === null && loadBest('track1', blocked).lap === null);
 }
 {
   const { race } = quizRace((q) => (q.a ? 3.5 : -3.5));
