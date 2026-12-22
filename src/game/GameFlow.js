@@ -1,14 +1,16 @@
 // Which screen the game is on, and which moves between screens are allowed.
-// Phases: menu → countdown → racing → finished, with paused reachable from countdown or racing.
+// Phases: menu → countdown → racing → finished, with paused reachable from countdown or racing,
+// and board (the leaderboard) reachable from menu or finished.
 export const COUNTDOWN_SECONDS = 3;
 
 export class GameFlow {
-  /** hooks: { onMenu, onStart, onGo, onFinish }, all optional. */
+  /** hooks: { onMenu, onStart, onGo, onFinish, onBoard }, all optional. */
   constructor(hooks = {}) {
     this.hooks = hooks;
     this.phase = 'menu';
     this.countdown = 0;
     this.resumeTo = null; // phase to go back to after a pause
+    this.boardFrom = null; // phase to go back to from the leaderboard
   }
 
   /** Main action (Enter): start, resume or race again, depending on the screen. */
@@ -43,6 +45,20 @@ export class GameFlow {
     if (this.phase !== 'paused' && this.phase !== 'finished') return;
     this.phase = 'menu';
     this.hooks.onMenu?.();
+  }
+
+  openBoard() {
+    if (this.phase !== 'menu' && this.phase !== 'finished') return;
+    this.boardFrom = this.phase;
+    this.phase = 'board';
+    this.hooks.onBoard?.();
+  }
+
+  /** Back to the screen it was opened from. */
+  closeBoard() {
+    if (this.phase !== 'board') return;
+    this.phase = this.boardFrom;
+    this.boardFrom = null;
   }
 
   finish() {

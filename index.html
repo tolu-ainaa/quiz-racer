@@ -44,6 +44,7 @@
         <h1>Quiz Racer</h1>
         <p class="lead">3 laps, 9 questions. Steer into the right answer for a boost.</p>
         <button class="primary" data-action="confirm">Start race <kbd>Enter</kbd></button>
+        <button class="online" data-action="openBoard">Leaderboard</button>
         <p id="title-best"></p>
         </div>
         <div>
@@ -107,6 +108,37 @@
         <button class="primary" data-action="confirm">Race again <kbd>Enter</kbd></button>
         <button data-action="toMenu">Title screen <kbd>Esc</kbd></button>
         </div>
+      </div>
+    </section>
+    <section class="screen" id="screen-board">
+      <div class="card board">
+        <div class="board-top">
+          <h2>Leaderboard</h2>
+          <div class="tabs" role="group" aria-label="What to rank">
+            <button data-board="kind" value="race">Race</button>
+            <button data-board="kind" value="lap">Best lap</button>
+          </div>
+          <div class="tabs" role="group" aria-label="When">
+            <button data-board="period" value="all">All time</button>
+            <button data-board="period" value="today">Today</button>
+          </div>
+          <div id="board-player" hidden><span>Playing as <b id="board-player-name"></b></span> <button id="board-rename">Change</button></div>
+          <form class="name-form" id="board-name" hidden>
+            <label for="board-name-input">New nickname</label>
+            <div class="field">
+              <input id="board-name-input" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" />
+              <button class="primary">Save</button>
+            </div>
+            <p class="error" role="alert"></p>
+          </form>
+        </div>
+        <div class="board-body">
+          <p id="board-status" role="status"></p>
+          <button id="board-retry" hidden>Try again</button>
+          <ol id="board-list"></ol>
+          <p id="board-you"></p>
+        </div>
+        <button class="board-back" data-action="closeBoard">Back <kbd>Esc</kbd></button>
       </div>
     </section>
     <button id="mute" data-action="toggleMute" aria-label="Sound on or off"><span id="mute-icon"></span> <span id="mute-label"></span></button>
