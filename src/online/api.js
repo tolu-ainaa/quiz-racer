@@ -20,8 +20,13 @@ export async function post(path, data) {
     if (!response.ok) throw fail(reply.error ?? 'Something went wrong', response.status);
     return reply;
   } catch (e) {
-    throw e.status ? e : fail("Couldn't reach the leaderboard", 0);
+    throw e.status ? e : fail("Couldn't reach the server", 0);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Opens the live connection to a race room. */
+export function connectRoom(code) {
+  return new WebSocket(`${(BASE || location.origin).replace(/^http/, 'ws')}/api/room/${code}`);
 }
