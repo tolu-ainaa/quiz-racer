@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { RateLimit, isPlayerId, problemWithRun } from './rules.js';
 import { KINDS, Store, dayOf } from './store.js';
 
 // One shared leaderboard for the whole world.
@@ -6,13 +7,36 @@ export class Leaderboard extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.store = new Store(ctx.storage.sql);
+    this.limit = new RateLimit(120, 10 * 60_000); // per address, generous for shared Wi-Fi
   }
 
-  finishRun({ player, name, total, laps }, country) {
+  /** Called at the countdown. The ticket is handed back with the result. */
+  startRun({ player }, address) {
     const now = Date.now();
-    this.store.savePlayer(player, name, country);
-    this.store.saveRun(player, { total, lap: Math.min(...laps) }, now);
-    this.store.tidy(now);
+    if (!isPlayerId(player)) return { error: 'Bad request', status: 400 };
+    if (!this.limit.allow(address, now)) return { error: 'Too many races from here. Try again in a few minutes.', status: 429 };
+    const ticket = crypto.randomUUID();
+    this.store.addTicket(ticket, player, now);
+    return { ticket };
+  }
+
+  finishRun({ ticket: id, player, name, total, laps, correct }, country, address) {
+    const now = Date.now();
+    if (!isPlayerId(player) || typeof id !== 'string') return { error: 'Bad request', status: 400 };
+    if (!this.limit.allow(address, now)) return { error: 'Too many races from here. Try again in a few minutes.', status: 429 };
+    const problem = problemWithRun({ total, laps, correct });
+    if (problem) return { error: problem, status: 422 };
+    const ticket = this.store.ticket(id, player, now);
+    if (!ticket) return { error: 'This race has expired', status: 422 };
+    if (now - ticket.started < total * 1000 - 500) return { error: 'That race finished too soon', status: 422 };
+
+    // A used ticket means the phone lost signal and is asking again: just answer.
+    if (!ticket.used) {
+      this.store.savePlayer(player, name, country);
+      this.store.saveRun(player, { total, lap: Math.min(...laps) }, now);
+      this.store.useTicket(id);
+      this.store.tidy(now);
+    }
     return { all: this.store.rank(player, 'race', 'all'), today: this.store.rank(player, 'race', dayOf(now)) };
   }
 

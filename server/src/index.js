@@ -36,9 +36,11 @@ export default {
 
     const board = env.LEADERBOARD.get(env.LEADERBOARD.idFromName('track1'));
     const country = request.cf?.country ?? null; // two letters, worked out by Cloudflare
+    const address = request.headers.get('cf-connecting-ip') ?? 'local';
     // POST for reading too: the player's private id mustn't end up in addresses or logs.
     const actions = {
-      'POST /api/runs/finish': (data) => board.finishRun(data, country),
+      'POST /api/runs/start': (data) => board.startRun(data, address),
+      'POST /api/runs/finish': (data) => board.finishRun(data, country, address),
       'POST /api/board': (data) => board.board(data),
     };
     const action = actions[route];
